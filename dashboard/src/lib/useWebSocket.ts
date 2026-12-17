@@ -118,7 +118,7 @@ export function useWebSocket() {
   const [lastMessage, setLastMessage] = useState<WSMessage | null>(null);
   const [pendingProposal, setPendingProposal] = useState<TradeProposal | null>(null);
 
-  const connect = useCallback(() => {
+  const connect = useCallback(function connectSocket(){
     if (wsRef.current?.readyState === WebSocket.OPEN) return;
 
     try {
@@ -145,7 +145,7 @@ export function useWebSocket() {
 
       ws.onclose = () => {
         setConnected(false);
-        reconnectTimeout.current = setTimeout(connect, 3000);
+        reconnectTimeout.current = setTimeout(connectSocket, 3000);
       };
 
       ws.onerror = () => {
@@ -154,7 +154,7 @@ export function useWebSocket() {
 
       wsRef.current = ws;
     } catch {
-      reconnectTimeout.current = setTimeout(connect, 3000);
+      reconnectTimeout.current = setTimeout(connectSocket, 3000);
     }
   }, []);
 

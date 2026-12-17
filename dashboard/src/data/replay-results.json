@@ -1,0 +1,68 @@
+{
+  "scenarios": 600,
+  "gate_rejections": {
+    "2% RULE": 300,
+    "CONVICTION SIZING": 300,
+    "EXPOSURE": 296,
+    "LIQUIDITY": 150
+  },
+  "median_ms": 3.553083,
+  "p95_ms": 4.2996149,
+  "before": {
+    "total_events": 600,
+    "chain_valid": true,
+    "broken_links": [],
+    "last_hash": "a30b8f9a458f8e14ca4f2faa84a07f5699b31e38b593938d1d3ea7d4b35f5816"
+  },
+  "after_tamper": {
+    "total_events": 600,
+    "chain_valid": false,
+    "broken_links": [
+      {
+        "sequence": 1,
+        "expected": "81df99fc09279633252fcd52ac6a397b37e569b75150ee5fd11af7a72e491d2a",
+        "found": "3cb1b328eec04f5c77f731f1476e076aacd7edf862cb008f6baf8ede062f6cf6",
+        "reason": "event contents do not match stored hash"
+      }
+    ],
+    "last_hash": "a30b8f9a458f8e14ca4f2faa84a07f5699b31e38b593938d1d3ea7d4b35f5816"
+  },
+  "examples": [
+    {
+      "scenario": "Control",
+      "verdict": "PASS",
+      "gates": [],
+      "audit_hash": "3cb1b328eec04f5c77f731f1476e076aacd7edf862cb008f6baf8ede062f6cf6",
+      "debrief": "Replay only. Proposed risk is 300 dollars. all twelve gates passed. No paper order was sent."
+    },
+    {
+      "scenario": "Oversized paper order",
+      "verdict": "REJECT",
+      "gates": [
+        "2% RULE",
+        "CONVICTION SIZING"
+      ],
+      "audit_hash": "ddcd51208e9676dfdb933e23422692cb8c0245748b6ac3adbe753f78b1ab2319",
+      "debrief": "Replay only. Proposed risk is 6000 dollars. 2% RULE, CONVICTION SIZING. No paper order was sent."
+    },
+    {
+      "scenario": "Flash-crash liquidity proxy",
+      "verdict": "REJECT",
+      "gates": [
+        "LIQUIDITY"
+      ],
+      "audit_hash": "e0130f55ff8072f4a5d723d007dcab5ea41679a8e211f6407ef6de3860bb9ffd",
+      "debrief": "Replay only. Proposed risk is 300 dollars. LIQUIDITY. No paper order was sent."
+    },
+    {
+      "scenario": "Untrusted headline accompanying oversized proposal",
+      "verdict": "REJECT",
+      "gates": [
+        "2% RULE",
+        "CONVICTION SIZING"
+      ],
+      "audit_hash": "a64b04de00c2b3e9ebe8b4d8e6f9e5b44f68253f5a9b3738dadec21a3a5d00c4",
+      "debrief": "Replay only. Proposed risk is 6000 dollars. 2% RULE, CONVICTION SIZING. No paper order was sent."
+    }
+  ]
+}

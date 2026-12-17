@@ -9,12 +9,12 @@ import {
   DollarSign,
   BarChart3,
   CheckCircle,
-  XCircle,
   AlertTriangle,
   ArrowRight,
   FileCheck,
 } from "lucide-react";
 import { fetchProof, fetchSafetyChallenge, type ProofData, type SafetyChallenge } from "@/lib/useWebSocket";
+import ReplayPanel from "./ReplayPanel";
 import StatusBadge from "./StatusBadge";
 import { cn } from "@/lib/cn";
 
@@ -36,16 +36,10 @@ export default function ProofTab() {
     return () => clearInterval(interval);
   }, []);
 
-  if (loading && !proof) {
-    return (
-      <div className="card p-8 text-center">
-        <div className="text-xs font-mono text-[var(--muted)]">Retrieving verified account data...</div>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-4 text-xs">
+      <ReplayPanel />
+      {loading && !proof && <p role="status">Retrieving verified account data…</p>}
       {/* ── Proof Header ─────────────────────────────────────────── */}
       <div className="card p-4">
         <div className="flex items-center gap-2 mb-1">

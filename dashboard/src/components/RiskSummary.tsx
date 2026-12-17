@@ -17,7 +17,7 @@ interface RiskSummaryProps {
   failedChecks?: string[];
 }
 
-export default function RiskSummary({ checks, allPassed, failedChecks }: RiskSummaryProps) {
+export default function RiskSummary({ checks }: RiskSummaryProps) {
   const [expanded, setExpanded] = useState(false);
   const passed = checks.filter(c => c.status === "PASS").length;
   const blocked = checks.length - passed;

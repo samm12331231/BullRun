@@ -13,9 +13,10 @@ export default function TradeCard({ proposal, onDecision }: TradeCardProps) {
   const [loading, setLoading] = useState(false);
   const [decision, setDecision] = useState<string | null>(null);
   const [showProView, setShowProView] = useState(false);
-  const [showTeaching, setShowTeaching] = useState(true);
+  const showTeaching=true;
 
   const { proposal: p, thesis, risk_check } = proposal;
+  const [simulatedPrice,setSimulatedPrice]=useState(p?.breakeven||565);
   if (!p) return null;
   const structureName = p.structure?.replace(/_/g, " ") ?? "SPREAD";
   const isBull = p.structure?.includes("CALL") || p.direction === "LONG";
@@ -29,7 +30,7 @@ export default function TradeCard({ proposal, onDecision }: TradeCardProps) {
   const shortStrike = p.short_leg?.strike || 570;
   const minSimPrice = Math.max(0, currentPrice - 30);
   const maxSimPrice = currentPrice + 30;
-  const [simulatedPrice, setSimulatedPrice] = useState(currentPrice);
+
 
   // Calculate simulated P&L based on price at expiration
   const simulatedPnL = p.structure?.includes("BULL")

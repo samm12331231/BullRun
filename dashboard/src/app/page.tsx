@@ -1,535 +1,900 @@
 "use client";
-
-import { useEffect, useState, useCallback } from "react";
+import { Panel } from "@/components/ui/panel";
+import { DataGrid, type ColumnDef } from "@/components/ui/data-grid";
+import { Blotter, BlotterGrid, type BlotterRow } from "@/components/ui/blotter";
 import {
-  Search,
-  TrendingUp,
-  TrendingDown,
+  FeedHealth,
+  FeedHealthItem,
+  FeedAge,
+  type FeedDescriptor,
+} from "@/components/ui/feed-health";
+import { createRowStore } from "@/lib/row-store";
+import ReplayPanel from "@/components/ReplayPanel";
+import BrokerStrip from "@/components/BrokerStrip";
+import cases from "@/data/replay-results.json";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CandlestickSeries, createChart, ColorType } from "lightweight-charts";
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ReferenceLine,
+  AreaChart,
+  Area,
+} from "recharts";
+import {
+  Activity,
+  Play,
+  Pause,
+  SkipForward,
+  RotateCcw,
   ShieldCheck,
-  BarChart3,
-  BookOpen,
-  FileCheck,
-  Layers,
-  Clock,
-  Zap,
-  AlertTriangle,
+  ChartCandlestick,
+  ChartNoAxesCombined,
+  OctagonX,
+  X,
+  Volume2,
+  LockKeyhole,
+  ArrowUpRight,
 } from "lucide-react";
-import PriceChart from "@/components/Chart";
-import TradeCard from "@/components/TradeCard";
-import PayoffDiagram from "@/components/PayoffDiagram";
-import TeachingPanel from "@/components/TeachingPanel";
-import ProofTab from "@/components/ProofTab";
-import AppHeader from "@/components/AppHeader";
-import SystemStatusStrip from "@/components/SystemStatusStrip";
-import MetricCard from "@/components/MetricCard";
-import SectionHeading from "@/components/SectionHeading";
-import RiskSummary from "@/components/RiskSummary";
-import EmptyState from "@/components/EmptyState";
-import StatusBadge from "@/components/StatusBadge";
-import { cn } from "@/lib/cn";
-import {
-  useWebSocket,
-  fetchPortfolio,
-  fetchTrades,
-  fetchRegime,
-  fetchLearningProgress,
-  fetchTickers,
-  fetchBacktest,
-  type PortfolioData,
-  type LearningProgress,
-  type RegimeData,
-  type AuditEntry,
-  type TradeProposal,
-  type TickerQuote,
-  type BacktestResult,
-} from "@/lib/useWebSocket";
+import * as Dialog from "@radix-ui/react-dialog";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
-export default function Dashboard() {
-  const { connected, pendingProposal } = useWebSocket();
-  const [portfolio, setPortfolio] = useState<PortfolioData | null>(null);
-  const [learning, setLearning] = useState<LearningProgress | null>(null);
-  const [regime, setRegime] = useState<RegimeData | null>(null);
-  const [tickers, setTickers] = useState<TickerQuote[]>([]);
-  const [trades, setTrades] = useState<AuditEntry[]>([]);
-  const [chartData, setChartData] = useState<Array<{ time: string; open: number; high: number; low: number; close: number; volume: number }>>([]);
-  const [activeProposal, setActiveProposal] = useState<TradeProposal | null>(null);
-  const [scanning, setScanning] = useState(false);
-  const [scanMessage, setScanMessage] = useState<string | null>(null);
-  const [scanStatus, setScanStatus] = useState<"idle" | "success" | "no_trade" | "error" | "timeout">("idle");
-  const [rightPanelTab, setRightPanelTab] = useState<"proposal" | "academy" | "proof">("proposal");
-  const [backtest, setBacktest] = useState<BacktestResult | null>(null);
-
-  const loadData = useCallback(async () => {
-    try {
-      const [p, r, t, l, tick, chart] = await Promise.allSettled([
-        fetchPortfolio(),
-        fetchRegime(),
-        fetchTrades(),
-        fetchLearningProgress(),
-        fetchTickers(),
-        fetch(`${API_URL}/api/chart`).then(res => res.json()).catch(() => null),
-      ]);
-      if (p.status === "fulfilled" && p.value) setPortfolio(p.value);
-      if (r.status === "fulfilled" && r.value) setRegime(r.value);
-      if (t.status === "fulfilled" && t.value) setTrades(t.value.trades || []);
-      if (l.status === "fulfilled" && l.value) setLearning(l.value);
-      if (tick.status === "fulfilled" && tick.value) setTickers(tick.value);
-      if (chart.status === "fulfilled" && chart.value?.data) setChartData(chart.value.data);
-      if (!backtest) {
-        fetchBacktest().then(bt => { if (bt) setBacktest(bt); }).catch(() => {});
-      }
-    } catch {
-      // offline defaults
-    }
-  }, [backtest]);
-
-  useEffect(() => {
-    loadData();
-    const interval = setInterval(() => {
-      if (!scanning) loadData();
-    }, 10000);
-    return () => clearInterval(interval);
-  }, [loadData, scanning]);
-
-  useEffect(() => {
-    if (pendingProposal) {
-      setActiveProposal(pendingProposal);
-      setRightPanelTab("proposal");
-    }
-  }, [pendingProposal]);
-
-  const handleTriggerScan = async () => {
-    setScanning(true);
-    setScanStatus("idle");
-    setScanMessage(null);
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 120000);
-      const res = await fetch(`${API_URL}/api/scan`, { method: "POST", signal: controller.signal });
-      clearTimeout(timeout);
-
-      if (res.status === 401 || res.status === 403) {
-        setScanStatus("error");
-        setScanMessage("Scan access denied — API token is missing or invalid.");
-      } else if (res.status === 503) {
-        setScanStatus("error");
-        setScanMessage("Backend is starting up. Please wait a moment and retry.");
-      } else if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setScanStatus("error");
-        setScanMessage(`Scan failed: ${body.detail || body.error || res.statusText}`);
-      } else {
-        const data = await res.json();
-        const result = data?.result;
-        // Only set activeProposal if we have a real proposal with structure (passed risk gates)
-        if (result?.proposal?.structure && !result?.decision) {
-          setActiveProposal(result);
-          setScanStatus("success");
-          setScanMessage("Qualified options proposal generated and sent to risk validation.");
-          setRightPanelTab("proposal");
-        } else if (result?.regime) {
-          // NO_TRADE, WATCH, REJECT, RISK_REJECTED — show in pipeline, don't set as active proposal
-          setScanStatus("no_trade");
-          const reason = result.decision === "NO_TRADE" ? "NEUTRAL regime — no directional setup"
-            : result.decision === "RISK_REJECTED" ? "Rejected by risk engine"
-            : result.decision === "REJECT" ? "Rejected by quant agent"
-            : result.decision === "WATCH" ? "Watching — no high-conviction setup"
-            : result.regime?.reason || `Regime: ${result.regime.regime}`;
-          setScanMessage(`Scan complete — ${result.regime.regime} regime (${Math.round((result.regime.confidence || 0) * 100)}% confidence). ${reason}.`);
-          const noTradeEntry = {
-            event: "SCOUT_SCAN",
-            trade_number: 0,
-            timestamp: new Date().toISOString(),
-            structure: result.decision || result.proposal?.signal || "NO_TRADE",
-            details: reason,
-          };
-          setTrades(prev => [noTradeEntry, ...prev].slice(0, 20));
-        } else if (data?.error) {
-          setScanStatus("error");
-          setScanMessage(`Scan error: ${data.error}`);
-        }
-      }
-    } catch (e: unknown) {
-      if (e instanceof DOMException && e.name === "AbortError") {
-        setScanStatus("timeout");
-        setScanMessage("Scan timed out after 120 seconds. The backend may be cold-starting.");
-      } else {
-        setScanStatus("error");
-        setScanMessage("Could not reach the BullRun API. Check the backend URL.");
-      }
-    }
-    setScanning(false);
-  };
-
-  const regimeBadge = (r: string) => {
-    const variant =
-      r === "BULLISH" ? "accent" as const :
-      r === "BEARISH" ? "danger" as const :
-      r === "VOLATILE" ? "warning" as const :
-      "muted" as const;
-    return <StatusBadge variant={variant}>{r}</StatusBadge>;
-  };
-
-  const eventIcon = (event: string) => {
-    const map: Record<string, React.ReactNode> = {
-      SCOUT_SCAN: <Search className="w-3.5 h-3.5 text-[var(--info)]" />,
-      QUANT_PROPOSAL: <Layers className="w-3.5 h-3.5 text-[var(--info)]" />,
-      RISK_VALIDATED: <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent)]" />,
-      CIO_THESIS: <BookOpen className="w-3.5 h-3.5 text-[var(--info)]" />,
-      CONSENT_GATE: <Zap className="w-3.5 h-3.5 text-[var(--warning)]" />,
-      EXECUTION_FILLED: <Zap className="w-3.5 h-3.5 text-[var(--accent)]" />,
-      EXIT_TAKEN: <AlertTriangle className="w-3.5 h-3.5 text-[var(--danger)]" />,
+type Bar = {
+  time: string;
+  open: number;
+  close: number;
+  low: number;
+  high: number;
+};
+type Leg = {
+  strike: number;
+  delta: number;
+  theta: number;
+  vega: number;
+  gamma: number;
+  bid: number;
+  ask: number;
+  type: string;
+  iv: number;
+};
+type Trade = {
+  entry: string;
+  exit?: string;
+  structure: string;
+  expiry: string;
+  net_debit: number;
+  quantity: number;
+  fill_price: number;
+  mid: number;
+  quote_age: number;
+  slippage: number;
+  exit_reason?: string;
+  exit_fill?: number;
+  pnl?: number;
+  long_leg: Leg;
+  short_leg: Leg;
+  current_price: number;
+  inputs: Record<string, number | boolean>;
+  conviction_breakdown: Record<string, number>;
+  conviction_score: number;
+  gates: {
+    name: string;
+    actual: number;
+    threshold: number | number[];
+    status: string;
+  }[];
+  thesis: string;
+  total_risk_proposed: number;
+};
+type EventRow = {
+  sequence: number;
+  date: string;
+  event: string;
+  hash: string;
+  previous_hash: string;
+  trade: number;
+  record: Trade;
+};
+type Point = Record<string, number | string>;
+type Replay = { SPY: Bar[]; BTC: Bar[]; events: EventRow[]; curves: Point[][] };
+type Stats = {
+  return_pct: number;
+  final_equity: number;
+  sharpe: number;
+  sortino: number;
+  max_drawdown_pct: number;
+  trade_count?: number;
+  profit_factor?: number;
+};
+type Results = {
+  equity_curve: {
+    date: string;
+    equity: number;
+    spy: number;
+    random: number;
+    drawdown: number;
+  }[];
+  summary: {
+    start: string;
+    end: string;
+    sessions: number;
+    strategy: Stats & {
+      exit_reason_counts: Record<string, number>;
+      win_rate_by_conviction: Record<
+        string,
+        { count: number; win_rate: number | null }
+      >;
     };
-    return map[event] || <Clock className="w-3.5 h-3.5 text-[var(--muted)]" />;
+    spy: Stats;
+    random_entry: Stats;
   };
-
-  const portfolioExt = portfolio as PortfolioData & { data_mode?: string; retrieved_at?: string | null; account_data_available?: boolean } | null;
-  const dataMode = portfolioExt?.data_mode;
-  const retrievedAt = portfolioExt?.retrieved_at;
-  const accountAvailable = portfolioExt?.account_data_available;
-
+};
+const fmt = (x: number, d = 2) =>
+  x.toLocaleString("en-US", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+const signed = (x: number) => (x > 0 ? "+" : "") + fmt(x);
+const tint = (n: number) => (n < 0 ? "red" : n > 0 ? "green" : "");
+const label = (s: string) => s.replaceAll("_", " ").toLowerCase();
+const colors = ["#5ab88b", "#a1a1aa", "#d4d4d8"];
+const axis = { fontSize: 10, fill: "#8291a6", fontFamily: "monospace" };
+const tip = {
+  background: "#181818",
+  border: "1px solid #353535",
+  fontSize: 11,
+  borderRadius: 6,
+};
+function Candles({ bars }: { bars: Bar[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!box.current) return;
+    const chart = createChart(box.current, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: "#141414" },
+        textColor: "#a1a1aa",
+        fontFamily: "monospace",
+        fontSize: 10,
+      },
+      grid: {
+        vertLines: { color: "#202020" },
+        horzLines: { color: "#242424" },
+      },
+      timeScale: { borderColor: "#303030", rightOffset: 3 },
+      rightPriceScale: { borderColor: "#303030" },
+      handleScroll: { vertTouchDrag: false },
+    });
+    const c = chart.addSeries(CandlestickSeries, {
+      upColor: colors[0],
+      downColor: "#fa7182",
+      borderVisible: false,
+      wickUpColor: colors[0],
+      wickDownColor: "#fa7182",
+    });
+    c.setData(bars);
+    chart.timeScale().fitContent();
+    return () => chart.remove();
+  }, [bars]);
+  return <div className="candles" ref={box} />;
+}
+function Gates({ trade }: { trade: Trade }) {
+  type Gate = Trade["gates"][number];
+  const store = useMemo(() => {
+    const store = createRowStore<Gate>({ getRowId: (gate) => gate.name });
+    store.applyDeltas({ upsert: trade.gates });
+    return store;
+  }, [trade.gates]);
+  const columns: ColumnDef<Gate>[] = [
+    { key: "name", header: "Control", width: 149, accessor: (g) => g.name },
+    {
+      key: "actual",
+      header: "Actual",
+      width: 72,
+      accessor: (g) => Number(g.actual.toFixed(4)),
+      cell: ({ value }) => <span className="numeric">{String(value)}</span>,
+    },
+    {
+      key: "limit",
+      header: "Limit",
+      width: 72,
+      accessor: (g) =>
+        Array.isArray(g.threshold)
+          ? g.threshold.join("–")
+          : Number(g.threshold.toFixed(4)),
+      cell: ({ value }) => <span className="numeric">{String(value)}</span>,
+    },
+    { key: "status", header: "Result", width: 56, accessor: (g) => g.status },
+  ];
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text)]" suppressHydrationWarning>
-      {/* ── A. TOP HEADER ──────────────────────────────────────── */}
-      <AppHeader
-        connected={connected}
-        scanning={scanning}
-        dataMode={dataMode}
-        auditValid={true}
-        regime={regime}
-        tickers={tickers}
-        onScan={handleTriggerScan}
-        regimeBadge={regimeBadge}
+    <div style={{ height: (trade.gates.length + 1) * 26 + 3 }}>
+      <DataGrid
+        store={store}
+        columns={columns}
+        rowHeight={26}
+        label="Risk matrix"
+        selectionMode="none"
       />
+    </div>
+  );
+}
 
-      {/* ── B. TRUST / STATUS STRIP ───────────────────────────── */}
-      <SystemStatusStrip
-        dataMode={dataMode}
-        accountDataAvailable={accountAvailable}
-        retrievedAt={retrievedAt}
-      />
-
-      {/* ── Scan status banner ───────────────────────────────── */}
-      {(scanning || scanMessage) && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`mx-4 md:mx-5 -mt-2 mb-2 px-4 py-2.5 rounded-lg border text-xs font-mono flex items-center gap-2 transition-all duration-200 ${
-            scanStatus === "success"
-              ? "bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]"
-              : scanStatus === "no_trade"
-              ? "bg-[var(--info-soft)] border-[var(--info)] text-[var(--info)]"
-              : scanStatus === "error" || scanStatus === "timeout"
-              ? "bg-[var(--danger-soft)] border-[var(--danger)] text-[var(--danger)]"
-              : "bg-[var(--surface-raised)] border-[var(--border)] text-[var(--muted)]"
-          }`}
+type LedgerRow = BlotterRow & { event: EventRow };
+function TradeLedger({
+  rows,
+  open,
+}: {
+  rows: EventRow[];
+  open: (event: EventRow) => void;
+}) {
+  const store = useMemo(() => {
+    const store = createRowStore<LedgerRow>({
+      getRowId: (row) => row.id,
+      lane: "ordered",
+    });
+    store.applyDeltas({
+      upsert: rows.map((event) => ({
+        id: String(event.sequence),
+        symbol: "SPY",
+        time: Date.parse(event.record.entry),
+        side: "buy",
+        quantity: event.record.quantity,
+        price: event.record.fill_price,
+        status: event.record.exit_reason ?? "OPEN",
+        event,
+      })),
+    });
+    return store;
+  }, [rows]);
+  const columns: ColumnDef<LedgerRow>[] = [
+    {
+      key: "date",
+      header: "Entry",
+      width: 106,
+      accessor: (r) => r.event.record.entry,
+      cell: ({ value }) => <time>{String(value)}</time>,
+    },
+    {
+      key: "structure",
+      header: "Strategy",
+      width: 166,
+      accessor: (r) => r.event.record.structure,
+    },
+    {
+      key: "qty",
+      header: "Qty",
+      width: 58,
+      accessor: (r) => r.quantity,
+      cell: ({ value }) => <span className="numeric">{String(value)}</span>,
+    },
+    {
+      key: "mid",
+      header: "Mid",
+      width: 75,
+      accessor: (r) => fmt(r.event.record.mid),
+      cell: ({ value }) => <span className="numeric">{String(value)}</span>,
+    },
+    {
+      key: "fill",
+      header: "Fill",
+      width: 75,
+      accessor: (r) => fmt(r.event.record.fill_price),
+      cell: ({ value }) => <span className="numeric">{String(value)}</span>,
+    },
+    { key: "exit", header: "Exit", width: 100, accessor: (r) => r.status },
+    {
+      key: "pnl",
+      header: "P&L",
+      width: 90,
+      accessor: (r) => r.event.record.pnl,
+      cell: ({ row }) => (
+        <span className={"numeric " + tint(row.event.record.pnl ?? 0)}>
+          {row.event.record.pnl == null ? "—" : signed(row.event.record.pnl)}
+        </span>
+      ),
+    },
+    {
+      key: "audit",
+      header: "Audit",
+      width: 110,
+      accessor: (r) => r.event.hash,
+      cell: ({ row }) => (
+        <button
+          aria-label={"Audit " + row.id}
+          className="numeric"
+          onClick={() => open(row.event)}
         >
-          {scanning ? (
-            <>
-              <span className="inline-block w-2 h-2 rounded-full bg-[var(--warning)] animate-pulse" />
-              Scanning market — running Scout, Quant, and 12 risk gates...
-            </>
-          ) : (
-            <>{scanMessage}</>
-          )}
-        </div>
-      )}
+          {row.event.hash.slice(0, 8)}
+        </button>
+      ),
+    },
+  ];
+  return (
+    <Panel className="ledger" kind="ledger" aria-label="Trade ledger">
+      <h2>
+        Trade ledger <small>SPY · simulated fills</small>
+      </h2>
+      <Blotter store={store} style={{ height: 252 }}>
+        <BlotterGrid
+          columns={columns}
+          selectionColumn={false}
+          selectionMode="none"
+          rowHeight={30}
+        />
+      </Blotter>
+    </Panel>
+  );
+}
 
-      {/* ── Main content ───────────────────────────────────────── */}
-      <main className="flex-1 p-4 md:p-5 space-y-4 max-w-[1920px] mx-auto w-full">
-        {/* ── C. TOP METRICS (4 cards) ────────────────────────── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <MetricCard
-            label="Portfolio Equity"
-            value={portfolio?.equity != null ? `$${portfolio.equity.toLocaleString()}` : "—"}
-            sub={portfolio?.cash != null ? `Cash: $${portfolio.cash.toLocaleString()}` : undefined}
-            variant="accent"
-            icon={<TrendingUp className="w-3.5 h-3.5" />}
-          />
-          <MetricCard
-            label="Total P&L"
-            value={portfolio?.total_pnl != null ? `$${portfolio.total_pnl.toFixed(2)}` : "—"}
-            sub={portfolio?.win_rate != null ? `Win rate: ${portfolio.win_rate}%` : undefined}
-            variant={(portfolio?.total_pnl ?? 0) >= 0 ? "accent" : "danger"}
-            icon={portfolio?.total_pnl != null && portfolio.total_pnl >= 0
-              ? <TrendingUp className="w-3.5 h-3.5" />
-              : <TrendingDown className="w-3.5 h-3.5" />}
-          />
-          <MetricCard
-            label="Risk Used"
-            value={portfolio?.risk_used != null ? `$${Math.round(portfolio.risk_used).toLocaleString()}` : "—"}
-            sub={portfolio?.risk_limit != null ? `of $${Math.round(portfolio.risk_limit).toLocaleString()} limit` : undefined}
-            variant="warning"
-            icon={<BarChart3 className="w-3.5 h-3.5" />}
-          />
-          <MetricCard
-            label="Open Positions"
-            value={portfolio?.open_positions != null ? `${portfolio.open_positions} / 3` : "—"}
-            sub="Max concurrent trades"
-            variant="info"
-            icon={<Layers className="w-3.5 h-3.5" />}
-          />
-        </div>
-
-        {/* ── D. CORE DECISION AREA (2-column) ─────────────────── */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-          {/* LEFT: Chart + Audit Trail (~7 cols) */}
-          <div className="xl:col-span-7 space-y-4">
-            {/* Chart */}
-            <div className="card p-4">
-              <SectionHeading icon={<BarChart3 className="w-3.5 h-3.5" />}>
-                SPY / S&P 500 ETF — Real-Time Regime Overlay
-              </SectionHeading>
-              <div className="h-[360px] w-full">
-                {chartData.length > 0 ? (
-                  <PriceChart data={chartData} symbol="SPY" />
-                ) : (
-                  <div className="h-full flex items-center justify-center text-[var(--muted)] font-mono text-xs">
-                    Retrieving market data...
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Audit Trail */}
-            <div className="card p-4">
-              <SectionHeading
-                icon={<Clock className="w-3.5 h-3.5" />}
-                action={<StatusBadge variant="accent"><ShieldCheck className="w-3 h-3" />SHA-256 Verified</StatusBadge>}
-              >
-                Agent Pipeline Activity
-              </SectionHeading>
-              <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1 font-mono text-xs">
-                {trades.length === 0 ? (
-                  <div className="text-center py-6 text-[var(--muted)] text-[11px]">
-                    No pipeline activity yet. Trigger a scan to begin.
-                  </div>
-                ) : (
-                  trades.map((t, idx) => (
-                    <div
-                      key={idx}
-                      className="p-2.5 rounded-lg bg-[var(--surface-raised)] border border-[var(--border-subtle)] flex items-center justify-between hover:border-[var(--border)] transition-colors"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {eventIcon(t.event)}
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-[var(--muted-strong)] truncate">
-                              {t.event.replace(/_/g, " ")}
-                            </span>
-                            {t.structure && (
-                              <span className="text-[10px] text-[var(--muted)]">
-                                ({t.structure.replace(/_/g, " ")})
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[10px] text-[var(--muted)]">
-                            Trade #{t.trade_number} · <span suppressHydrationWarning>{new Date(t.timestamp).toLocaleTimeString()}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="shrink-0 ml-2">
-                        {t.decision && (
-                          <StatusBadge variant={t.decision === "APPROVE" ? "accent" : "danger"}>
-                            {t.decision}
-                          </StatusBadge>
-                        )}
-                        {t.status && !t.decision && (
-                          <StatusBadge variant="info">{t.status}</StatusBadge>
-                        )}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT: Proposal / Proof / Academy (~5 cols) */}
-          <div className="xl:col-span-5 space-y-4">
-            {/* Tab bar */}
-            <div className="tab-bar grid-cols-3">
-              <button
-                onClick={() => setRightPanelTab("proposal")}
-                aria-selected={rightPanelTab === "proposal"}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                Proposal
-              </button>
-              <button
-                onClick={() => setRightPanelTab("proof")}
-                aria-selected={rightPanelTab === "proof"}
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Proof &amp; Safety
-              </button>
-              <button
-                onClick={() => setRightPanelTab("academy")}
-                aria-selected={rightPanelTab === "academy"}
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                Academy
-              </button>
-            </div>
-
-            {/* Tab content */}
-            {rightPanelTab === "proposal" ? (
-              activeProposal ? (
-                <div className="space-y-4">
-                  <TradeCard
-                    proposal={activeProposal}
-                    onDecision={() => { loadData(); }}
-                  />
-                  {/* Risk summary */}
-                  {activeProposal.risk_check && (
-                    <div className="card p-4">
-                      <RiskSummary
-                        checks={activeProposal.risk_check.checks}
-                        allPassed={activeProposal.risk_check.all_passed}
-                        failedChecks={activeProposal.risk_check.failed_checks}
-                      />
-                    </div>
-                  )}
-                  {activeProposal.proposal.long_leg && activeProposal.proposal.short_leg && (
-                  <PayoffDiagram
-                    structure={activeProposal.proposal.structure}
-                    longStrike={activeProposal.proposal.long_leg.strike}
-                    shortStrike={activeProposal.proposal.short_leg.strike}
-                    netDebit={activeProposal.proposal.net_debit}
-                    currentPrice={regime?.metrics?.current_price || activeProposal.proposal.breakeven}
-                    underlying={activeProposal.proposal.underlying}
-                  />
-                  )}
+function Drawer({ e, close }: { e: EventRow; close: () => void }) {
+  const t = e.record;
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(v) => {
+        if (!v) close();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="overlay" />
+        <Dialog.Content className="drawer">
+          <Dialog.Title>Audit record · #{e.trade + 1}</Dialog.Title>
+          <Dialog.Close aria-label="Close audit">
+            <X size={18} />
+          </Dialog.Close>
+          <Dialog.Description>
+            {e.date} · {t.structure} · {e.event}
+          </Dialog.Description>
+          <h3>Order evidence</h3>
+          <p>
+            Quote age {t.quote_age}s · Mid {fmt(t.mid, 3)} · Entry{" "}
+            {fmt(t.fill_price)} · Slippage {signed(t.slippage)} · Exit{" "}
+            {t.exit_fill ?? "pending"} · {t.exit_reason ?? "Open"}
+          </p>
+          <h3>SHA-256 · #{e.sequence}</h3>
+          <code>{e.hash}</code>
+          <p>Previous hash</p>
+          <code>{e.previous_hash}</code>
+          {[t.inputs, t.conviction_breakdown].map((set, i) => (
+            <div key={i}>
+              <h3>{i ? "Conviction breakdown" : "Signal inputs"}</h3>
+              {Object.entries(set).map(([k, v]) => (
+                <div className="pair" key={k}>
+                  <span>{label(k)}</span>
+                  <b>{typeof v === "number" ? fmt(v) : String(v)}</b>
                 </div>
-              ) : (
-                <EmptyState
-                  icon={<Search className="w-8 h-8" />}
-                  title="No active trade proposal"
-                  description="No qualified options setup found. BullRun will not create a trade without a validated setup."
-                  action={
-                    <button
-                      onClick={handleTriggerScan}
-                      disabled={scanning}
-                      className="btn-primary px-4 py-2 rounded-lg text-xs font-mono cursor-pointer disabled:opacity-50"
-                    >
-                      {scanning ? "Scanning..." : "Trigger AI Scan"}
-                    </button>
-                  }
-                />
+              ))}
+            </div>
+          ))}
+          <h3>Risk matrix</h3>
+          <Gates trade={t} />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+function Curves({
+  points,
+  names,
+  keys,
+  x,
+  breakeven,
+}: {
+  points: Point[];
+  names: string[];
+  keys: string[];
+  x: string;
+  breakeven?: number;
+}) {
+  const [hidden, set] = useState<string[]>([]);
+  return (
+    <>
+      <div className="legend">
+        {keys.map((k, i) => (
+          <button
+            key={k}
+            aria-pressed={!hidden.includes(k)}
+            style={{ color: colors[i] }}
+            onClick={() =>
+              set(
+                hidden.includes(k)
+                  ? hidden.filter((a) => a !== k)
+                  : [...hidden, k],
               )
-            ) : rightPanelTab === "proof" ? (
-              <ProofTab />
-            ) : (
-              <TeachingPanel
-                learning={learning}
-                regime={regime}
-                onProgressUpdate={(upd) => setLearning(upd)}
+            }
+          >
+            ● {names[i]}
+          </button>
+        ))}
+      </div>
+      <div className="plot">
+        <ResponsiveContainer width="100%" height="100%" minWidth={1}>
+          <LineChart
+            data={points}
+            margin={{ top: 8, right: 22, bottom: 0, left: 0 }}
+          >
+            <CartesianGrid vertical={false} stroke="#252525" />
+            <XAxis
+              dataKey={x}
+              tick={axis}
+              minTickGap={45}
+              type={breakeven ? "number" : "category"}
+              domain={["dataMin", "dataMax"]}
+            />
+            <YAxis tick={axis} width={57} domain={["auto", "auto"]} />
+            <Tooltip contentStyle={tip} />
+            {breakeven && (
+              <ReferenceLine
+                x={breakeven}
+                stroke="#8998aa"
+                strokeDasharray="3 4"
               />
             )}
-          </div>
-        </div>
-
-        {/* ── Backtest Section ─────────────────────────────────── */}
-        {backtest && (
-          <div className="card">
-            <div className="card-header">
-              <span className="card-title flex items-center gap-1.5">
-                <BarChart3 className="w-3.5 h-3.5" />
-                Historical Backtest
-              </span>
-              <span className="text-[10px] text-[var(--muted)] font-mono">
-                {backtest.summary.backtest_period}
-              </span>
-            </div>
-            <div className="card-body space-y-3">
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                <div>
-                  <div className="text-[10px] font-mono text-[var(--muted)] uppercase">Total P&L</div>
-                  <div className={cn(
-                    "text-lg font-bold font-mono",
-                    backtest.summary.total_pnl >= 0 ? "text-[var(--accent)]" : "text-[var(--danger)]"
-                  )}>
-                    ${backtest.summary.total_pnl >= 0 ? "+" : ""}{backtest.summary.total_pnl.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[10px] font-mono text-[var(--muted)] uppercase">Win Rate</div>
-                  <div className="text-lg font-bold font-mono text-[var(--text)]">{backtest.summary.win_rate_pct}%</div>
-                </div>
-                <div>
-                  <div className="text-[10px] font-mono text-[var(--muted)] uppercase">Trades</div>
-                  <div className="text-lg font-bold font-mono text-[var(--text)]">
-                    {backtest.summary.total_trades}{" "}
-                    <span className="text-xs text-[var(--muted)]">({backtest.summary.winning_trades}W/{backtest.summary.losing_trades}L)</span>
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[10px] font-mono text-[var(--muted)] uppercase">Max Drawdown</div>
-                  <div className="text-lg font-bold font-mono text-[var(--warning)]">{backtest.summary.max_drawdown_pct}%</div>
-                </div>
-                <div>
-                  <div className="text-[10px] font-mono text-[var(--muted)] uppercase">Gate Rejections</div>
-                  <div className="text-lg font-bold font-mono text-[var(--text)]">{backtest.summary.risk_gate_rejections}</div>
-                </div>
-              </div>
-              {/* Equity curve mini chart */}
-              <div className="h-16 relative">
-                {(() => {
-                  const ec = backtest.equity_curve;
-                  if (ec.length === 0) return null;
-                  const vals = ec.map(e => e.equity);
-                  const min = Math.min(...vals);
-                  const max = Math.max(...vals);
-                  const range = max - min || 1;
-                  const w = 100 / ec.length;
-                  const path = ec.map((e, i) => {
-                    const x = i * w;
-                    const y = 100 - ((e.equity - min) / range) * 100;
-                    return `${i === 0 ? "M" : "L"}${x},${y}`;
-                  }).join(" ");
-                  return (
-                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full">
-                      <path d={path} fill="none" stroke="var(--accent)" strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
-                    </svg>
-                  );
-                })()}
-              </div>
-              {/* Trade list */}
-              <div className="space-y-1">
-                {backtest.trades.map((t, i) => (
-                  <div key={i} className="flex items-center gap-3 text-[11px] font-mono">
-                    <span className={t.pnl >= 0 ? "text-[var(--accent)]" : "text-[var(--danger)]"}>
-                      {t.pnl >= 0 ? "\u25B2" : "\u25BC"}
-                    </span>
-                    <span className="text-[var(--muted)]">{t.entry_date} → {t.exit_date}</span>
-                    <span className="text-[var(--muted-strong)]">{t.strategy} {t.qty}x</span>
-                    <span className={t.pnl >= 0 ? "text-[var(--accent)]" : "text-[var(--danger)]"}>
-                      ${t.pnl >= 0 ? "+" : ""}{t.pnl.toFixed(2)}
-                    </span>
-                    <span className="text-[var(--muted)]">{t.exit_reason}</span>
-                  </div>
+            {breakeven && <ReferenceLine y={0} stroke="#526176" />}
+            {keys.map((k, i) => (
+              <Line
+                key={k}
+                dataKey={k}
+                name={names[i]}
+                stroke={colors[i]}
+                dot={false}
+                hide={hidden.includes(k)}
+                strokeWidth={1.7}
+                isAnimationActive={false}
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </>
+  );
+}
+function Proof({ data, events }: { data: Results; events: EventRow[] }) {
+  const s = data.summary;
+  const [proof, set] = useState<{
+    successful_executions: number;
+    audit: { chain_valid: boolean; total_events: number };
+  }>();
+  useEffect(() => {
+    const base = process.env.NEXT_PUBLIC_BULLRUN_API ?? "";
+    fetch(base + "/api/proof")
+      .then((r) => (r.ok ? r.json() : null))
+      .then(set)
+      .catch(() => {});
+  }, []);
+  return (
+    <div className="proof">
+      <section>
+        <h2>
+          Walk-forward results{" "}
+          <small>
+            {s.start} to {s.end} · {s.sessions} observations
+          </small>
+        </h2>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                {[
+                  "Portfolio",
+                  "Return",
+                  "Sharpe",
+                  "Sortino",
+                  "Max DD",
+                  "Trades",
+                  "Profit factor",
+                ].map((x) => (
+                  <th key={x}>{x}</th>
                 ))}
-              </div>
+              </tr>
+            </thead>
+            <tbody>
+              {([s.strategy, s.spy, s.random_entry] as Stats[]).map((r, i) => (
+                <tr key={i}>
+                  <td>{["BullRun", "SPY buy & hold", "Random entry"][i]}</td>
+                  <td className={tint(r.return_pct)}>
+                    {signed(r.return_pct)}%
+                  </td>
+                  <td>{r.sharpe}</td>
+                  <td>{r.sortino}</td>
+                  <td className="red">{r.max_drawdown_pct}%</td>
+                  <td>{r.trade_count ?? "—"}</td>
+                  <td>{r.profit_factor ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <h3>Equity · USD</h3>
+        <Curves
+          points={data.equity_curve}
+          keys={["equity", "spy", "random"]}
+          names={["Strategy", "SPY", "Random"]}
+          x="date"
+        />
+        <h3>Underwater drawdown · %</h3>
+        <div style={{ height: 142 }}>
+          <ResponsiveContainer minWidth={1}>
+            <AreaChart data={data.equity_curve}>
+              <XAxis dataKey="date" tick={axis} minTickGap={50} />
+              <YAxis tick={axis} />
+              <Tooltip contentStyle={tip} />
+              <Area
+                dataKey="drawdown"
+                stroke="#fa7182"
+                fill="#76283b"
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+      <div className="stack">
+        <section>
+          <h2>Exit reasons</h2>
+          {Object.entries(s.strategy.exit_reason_counts).map(([k, v]) => (
+            <div key={k} className="pair">
+              {k}
+              <b>{v}</b>
+            </div>
+          ))}
+        </section>
+        <section>
+          <h2>Conviction · win rate</h2>
+          {Object.entries(s.strategy.win_rate_by_conviction).map(([k, v]) => (
+            <div className="pair" key={k}>
+              {k}
+              <b>
+                {v.count} trades ·{" "}
+                {v.win_rate === null ? "—" : fmt(v.win_rate * 100) + "%"}
+              </b>
+            </div>
+          ))}
+        </section>
+        <section>
+          <h2>Proof of execution</h2>
+          <p>{events.length} modeled events · SHA-256 linked</p>
+          <p>
+            {proof
+              ? proof.successful_executions +
+                " broker fills · chain " +
+                (proof.audit.chain_valid ? "valid" : "invalid")
+              : "Broker proof offline"}
+          </p>
+          <p>
+            VIX proxy, modeled spreads and fees. The strategy holds mostly cash.
+            SPY is fully invested and excludes dividends.
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}
+function Terminal({ r, data }: { r: Replay; data: Results }) {
+  const [i, set] = useState(Math.max(0, r.events.length - 8)),
+    [play, playing] = useState(false),
+    [halt, stop] = useState(false),
+    [asset, symbol] = useState<"SPY" | "BTC">("SPY"),
+    [period, range] = useState(90),
+    [drawer, open] = useState<EventRow | null>(null);
+  const e = r.events[i],
+    t = e.record,
+    a = t.long_leg,
+    b = t.short_leg,
+    active = e.event === "entry",
+    q = active ? 100 * t.quantity : 0;
+  const rows = r.events
+    .slice(0, i + 1)
+    .reverse()
+    .filter((z, j) => !j || z.event === "exit");
+  const equity =
+    data.equity_curve.filter((x) => x.date < e.date).at(-1)?.equity ?? 100000;
+  const pnl = active
+    ? (t.mid - t.fill_price) * q - 1.3 * t.quantity
+    : (data.equity_curve.find((x) => x.date === e.date)?.equity ?? equity) -
+      equity;
+  const bars = r[asset].filter((x) => x.time < e.date).slice(-period);
+  const last = bars.at(-1)!,
+    change = last.close - bars.at(-2)!.close;
+  const recorded: FeedDescriptor = {
+    id: "recorded",
+    label: "Recorded",
+    state: "connected",
+    lane: "ordered",
+    lastMessageAt: null,
+  };
+  const be = a.strike + t.net_debit * (a.type === "call" ? 1 : -1);
+  useEffect(() => {
+    if (!play || halt) return;
+    const timer = setInterval(
+      () => set((n) => (n + 1) % r.events.length),
+      2400,
+    );
+    return () => clearInterval(timer);
+  }, [play, halt, r.events.length]);
+  return (
+    <main>
+      <div className="telemetry">
+        <BrokerStrip />
+        <header>
+          <div className="brand">
+            <Activity size={26} />
+            BullRun
+          </div>
+          <strong className="mode">REPLAY</strong>
+          <FeedHealth feeds={[recorded]} className="feed">
+            <FeedHealthItem feed={recorded}>
+              Recorded · <FeedAge feed={recorded}>{t.quote_age}s</FeedAge>
+            </FeedHealthItem>
+          </FeedHealth>
+          <span className="session">
+            {e.date} · {active ? "Open" : "Exit"} ET
+          </span>
+          <button
+            className="kill"
+            onClick={() => {
+              stop(!halt);
+              playing(false);
+            }}
+          >
+            <OctagonX size={15} />
+            {halt ? "Reset replay" : "Kill switch"}
+          </button>
+        </header>
+        <div className="metrics">
+          {[
+            ["Net liquidation", "$" + fmt(equity + pnl)],
+            ["Daily P&L", signed(pnl)],
+            ["Net delta", signed(q * (a.delta - b.delta))],
+            ["Theta / day", signed(q * (a.theta - b.theta))],
+            ["Vega / pt", signed(q * (a.vega - b.vega))],
+            ["Net gamma", signed(q * (a.gamma - b.gamma))],
+          ].map(([k, v], j) => (
+            <div key={k}>
+              {k}
+              <b className={j === 1 ? tint(pnl) : ""}>{v}</b>
+            </div>
+          ))}
+        </div>
+      </div>
+      <Tabs defaultValue="desk">
+        <div className="toolbar">
+          <TabsList className="nav">
+            <TabsTrigger value="desk">
+              <ChartCandlestick />
+              Execution desk
+            </TabsTrigger>
+            <TabsTrigger value="proof">
+              <ChartNoAxesCombined />
+              Backtest & proof
+            </TabsTrigger>
+          </TabsList>
+          <div className="controls">
+            <span>{halt ? "HALTED" : i + 1 + " / " + r.events.length}</span>
+            <button
+              aria-label="Restart"
+              disabled={halt}
+              onClick={() => {
+                set(0);
+                playing(false);
+              }}
+            >
+              <RotateCcw />
+            </button>
+            <button
+              className="play"
+              disabled={halt}
+              onClick={() => playing(!play)}
+            >
+              {play ? <Pause /> : <Play />}
+              {play ? "Pause" : "Play"}
+            </button>
+            <button
+              aria-label="Step"
+              disabled={halt}
+              onClick={() => {
+                playing(false);
+                set((i + 1) % r.events.length);
+              }}
+            >
+              <SkipForward />
+            </button>
+          </div>
+        </div>
+        <TabsContent value="desk">
+          <div className="gridDesk">
+            <div className="stack">
+              <section>
+                <div className="instrument">
+                  <div className="chips">
+                    {(["SPY", "BTC"] as const).map((k) => (
+                      <button
+                        key={k}
+                        aria-pressed={k === asset}
+                        onClick={() => symbol(k)}
+                      >
+                        {k}
+                      </button>
+                    ))}
+                  </div>
+                  <b>{fmt(last.close)}</b>
+                  <span className={tint(change)}>
+                    {signed(change)} (
+                    {signed((100 * change) / (last.close - change))}%)
+                  </span>
+                  <div className="chips right">
+                    {[30, 90, 180].map((n) => (
+                      <button
+                        key={n}
+                        aria-pressed={n === period}
+                        onClick={() => range(n)}
+                      >
+                        {n}D
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <small className="ohlc">
+                  {last.time} · 1D　 O {fmt(last.open)}　 H {fmt(last.high)}　 L{" "}
+                  {fmt(last.low)}　 C {fmt(last.close)}
+                </small>
+                <Candles bars={bars} />
+              </section>
+              <section>
+                <h2>
+                  SPY options payoff <small>Entry · BE ${fmt(be)}</small>
+                </h2>
+                <Curves
+                  points={r.curves[e.trade]}
+                  names={["T+0", "T+7", "Expiry"]}
+                  keys={["today", "week", "expiry"]}
+                  x="spot"
+                  breakeven={be}
+                />
+                <div className="scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        {[
+                          "Leg",
+                          "Bid",
+                          "Ask",
+                          "Delta",
+                          "Gamma",
+                          "Theta",
+                          "Vega",
+                        ].map((x) => (
+                          <th key={x}>{x}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[a, b].map((l, j) => (
+                        <tr key={j}>
+                          <td>
+                            {j ? "Sell" : "Buy"} {l.strike}
+                            {l.type[0].toUpperCase()}
+                          </td>
+                          {[
+                            l.bid,
+                            l.ask,
+                            l.delta,
+                            l.gamma,
+                            l.theta,
+                            l.vega,
+                          ].map((v, k) => (
+                            <td key={k}>{fmt(v, k < 2 ? 2 : 3)}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+            <div className="stack">
+              <section>
+                <h2>
+                  Why this trade{" "}
+                  <button
+                    aria-label="Speak trade thesis"
+                    onClick={() => {
+                      speechSynthesis.cancel();
+                      speechSynthesis.speak(
+                        new SpeechSynthesisUtterance(
+                          t.thesis +
+                            ". Twelve checks passed. Maximum risk " +
+                            fmt(t.total_risk_proposed) +
+                            " dollars.",
+                        ),
+                      );
+                    }}
+                  >
+                    <Volume2 size={16} />
+                  </button>
+                </h2>
+                <div className="idea">
+                  <small>SPY · {t.expiry} expiry</small>
+                  <div className="pair">
+                    <strong>{label(t.structure)}</strong>
+                    <b className="numeric">{t.conviction_score} / 100</b>
+                  </div>
+                  <p>
+                    {t.thesis}. {t.quantity} contracts at a{" "}
+                    {fmt(Math.abs(t.net_debit))}{" "}
+                    {t.net_debit > 0 ? "debit" : "credit"}. Maximum risk $
+                    {fmt(t.total_risk_proposed)} before costs.
+                  </p>
+                  <button className="link" onClick={() => open(e)}>
+                    Inspect decision <ArrowUpRight size={14} />
+                  </button>
+                </div>
+              </section>
+              <Panel kind="risk" aria-label="Risk matrix" className="matrix">
+                <h2>
+                  <ShieldCheck size={17} /> Risk matrix{" "}
+                  <small className="numeric">
+                    {t.gates.filter((g) => g.status === "PASS").length} / 12
+                    passed
+                  </small>
+                </h2>
+                <Gates trade={t} />
+                <p>
+                  Entry snapshot · 1 = true · USD per spread share for liquidity
+                  and width. Research window includes the open.
+                </p>
+              </Panel>
             </div>
           </div>
-        )}
-      </main>
-
-      {/* ── Footer ───────────────────────────────────────────── */}
-      <footer className="border-t border-[var(--border)] bg-[var(--surface)] px-4 md:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[var(--muted)]">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-[var(--muted-strong)] font-semibold">SPY</span>
-          <span>2% Rule ($2K max loss)</span>
-          <span>Greeks Exit &lt; 0.10</span>
-          <span>TP: 50% @ +30%</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span>Alpaca Hackathon 2026</span>
-          <span className="text-[var(--accent)] font-bold">BullRun</span>
-        </div>
+          <TradeLedger rows={rows} open={open} />
+        </TabsContent>
+        <TabsContent value="proof">
+          <Proof data={data} events={r.events} />
+        </TabsContent>
+      </Tabs>
+      <ReplayPanel recordedCases={cases.examples} />
+      <details className="replay-source">
+        <summary>Load replay from server</summary>
+        <ReplayPanel />
+      </details>
+      <footer>
+        <LockKeyhole size={12} /> Replay only · Historical bars, modeled quotes
+        and fills. Controls affect this browser only.
       </footer>
-    </div>
+      {drawer && <Drawer e={drawer} close={() => open(null)} />}
+    </main>
+  );
+}
+export default function Page() {
+  const [data, set] = useState<[Replay, Results] | null>(null),
+    [error, fail] = useState(false);
+  useEffect(() => {
+    Promise.all(
+      ["/replay_session.json", "/backtest_results.json"].map((url) =>
+        fetch(url).then((res) => res.json()),
+      ),
+    )
+      .then(([r, d]) => {
+        if (!r?.events?.length || !r.curves?.length || !d?.equity_curve?.length)
+          throw Error();
+        set([r, d]);
+      })
+      .catch(() => fail(true));
+  }, []);
+  return data ? (
+    <Terminal r={data[0]} data={data[1]} />
+  ) : (
+    <main className="loading">
+      <Activity />
+      {error
+        ? "Replay unavailable. Check the bundled session files."
+        : "Loading recorded session…"}
+      {error && <button onClick={() => location.reload()}>Retry</button>}
+    </main>
   );
 }
