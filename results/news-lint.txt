@@ -1,0 +1,21 @@
+> dashboard@0.1.0 lint
+> eslint
+
+
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/dashboard/src/components/ui/data-grid.tsx
+   874:5   warning  The attribute aria-description is not supported by the role gridcell                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          jsx-a11y/role-supports-aria-props
+   987:5   warning  The attribute aria-description is not supported by the role row                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               jsx-a11y/role-supports-aria-props
+  1534:23  warning  Compilation Skipped: Use of incompatible library
+
+This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/dashboard/src/components/ui/data-grid.tsx:1534:23
+  1532 |     return extra.length ? [...indexes, ...extra].sort((a, b) => a - b) : indexes
+  1533 |   }, [keep])
+> 1534 |   const virtualizer = useVirtualizer({
+       |                       ^^^^^^^^^^^^^^ TanStack Virtual's `useVirtualizer()` API returns functions that cannot be memoized safely
+  1535 |     count: ids.length,
+  1536 |     getScrollElement: () => scrollRef.current,
+  1537 |     estimateSize: () => rowHeight,  react-hooks/incompatible-library
+
+✖ 3 problems (0 errors, 3 warnings)

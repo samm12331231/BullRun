@@ -800,3 +800,7 @@ button:focus-visible {
 .order-replay [role="status"]:empty {
   display: none;
 }
+@media (max-width: 650px) {
+  .nav { max-width: 100%; flex-wrap: wrap; height: auto !important; }
+  .nav button { white-space: nowrap; }
+}

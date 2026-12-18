@@ -31,7 +31,7 @@ import assert from "node:assert/strict";
     await page.screenshot({ path: "../replay-redesign.png", fullPage: true });
     await page.getByLabel("Scenario").selectOption({ label: "Control" });
     await page.getByText("Risk checks passed", { exact: true }).waitFor();
-    assert.equal(await page.getByRole("tab").count(), 2);
+    assert.equal(await page.getByRole("tab").count(), 3);
     console.log(
       "PASS replay, audit hash, Listen/Stop, scenario switch, mobile width and unified navigation",
     );

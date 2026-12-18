@@ -1,0 +1,179 @@
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+/Users/sampk/Documents/ChatGPT/winter arc lock in/BullRun/.runtime/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+  warnings.warn(depr_msg, FutureWarning)
+{
+  "source": "https://github.com/jeffmeredith/stock-news-headlines",
+  "archive_sha256": "28a0dc57f5d4e9946fde619bcdc6d3bc085f001ad20ed06e5e83b874d1500749",
+  "news_rows": 441931,
+  "news_start": "2001-01-01",
+  "news_end": "2023-12-24",
+  "date_precision": "calendar date; two-calendar-day availability delay",
+  "model": "TF-IDF unigram+bigram / logistic regression C=0.1",
+  "training": "Expanding monthly refits; latest 252 eligible sessions",
+  "embargo_sessions": 10,
+  "start": "2022-01-03",
+  "end": "2023-12-22",
+  "scored_sessions": 497,
+  "balanced_accuracy": 0.49790621130157076,
+  "methods": {
+    "original": {
+      "final_equity": 100187.0,
+      "return_pct": 0.187,
+      "sharpe": 0.1574,
+      "sortino": 0.2169,
+      "max_drawdown_pct": -0.967,
+      "trade_count": 20,
+      "profit_factor": 1.1012,
+      "exit_reason_counts": {
+        "STOP": 11,
+        "TARGET": 6,
+        "MAX_HOLD": 2,
+        "END": 1
+      },
+      "win_rate_by_conviction": {
+        "60-69": {
+          "count": 0,
+          "win_rate": null
+        },
+        "70-79": {
+          "count": 0,
+          "win_rate": null
+        },
+        "80-89": {
+          "count": 13,
+          "win_rate": 0.4615
+        },
+        "90+": {
+          "count": 7,
+          "win_rate": 0.4286
+        }
+      },
+      "count": 20,
+      "win_rate": 0.45,
+      "break_even_hit_rate": 0.4262686557980109,
+      "net_expectancy": 9.34950000000001
+    },
+    "text_model": {
+      "final_equity": 100648.59,
+      "return_pct": 0.649,
+      "sharpe": 0.5698,
+      "sortino": 0.8239,
+      "max_drawdown_pct": -0.594,
+      "trade_count": 17,
+      "profit_factor": 1.468,
+      "exit_reason_counts": {
+        "STOP": 8,
+        "TARGET": 6,
+        "MAX_HOLD": 2,
+        "END": 1
+      },
+      "win_rate_by_conviction": {
+        "60-69": {
+          "count": 0,
+          "win_rate": null
+        },
+        "70-79": {
+          "count": 0,
+          "win_rate": null
+        },
+        "80-89": {
+          "count": 10,
+          "win_rate": 0.6
+        },
+        "90+": {
+          "count": 7,
+          "win_rate": 0.4286
+        }
+      },
+      "count": 17,
+      "win_rate": 0.5294117647058824,
+      "break_even_hit_rate": 0.43385334680764837,
+      "net_expectancy": 38.15176470588236
+    },
+    "word_count": {
+      "final_equity": 100541.27,
+      "return_pct": 0.541,
+      "sharpe": 0.5431,
+      "sortino": 0.7439,
+      "max_drawdown_pct": -0.609,
+      "trade_count": 16,
+      "profit_factor": 1.4105,
+      "exit_reason_counts": {
+        "STOP": 8,
+        "TARGET": 6,
+        "MAX_HOLD": 1,
+        "END": 1
+      },
+      "win_rate_by_conviction": {
+        "60-69": {
+          "count": 0,
+          "win_rate": null
+        },
+        "70-79": {
+          "count": 0,
+          "win_rate": null
+        },
+        "80-89": {
+          "count": 9,
+          "win_rate": 0.6667
+        },
+        "90+": {
+          "count": 7,
+          "win_rate": 0.2857
+        }
+      },
+      "count": 16,
+      "win_rate": 0.5,
+      "break_even_hit_rate": 0.41485047272956094,
+      "net_expectancy": 33.829375000000006
+    }
+  },
+  "edge_vs_original": 0.462,
+  "edge_vs_word_count": 0.10799999999999998,
+  "execution_enabled": false
+}

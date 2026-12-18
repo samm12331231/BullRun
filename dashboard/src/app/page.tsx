@@ -454,6 +454,31 @@ function Curves({
     </>
   );
 }
+type NewsReport = {
+  source:string; model:string; start:string; end:string; scored_sessions:number; balanced_accuracy:number;
+  date_precision:string; edge_vs_original:number; edge_vs_word_count:number;
+  methods:Record<string,{return_pct:number;sharpe:number|null;max_drawdown_pct:number;trade_count:number;win_rate:number|null;break_even_hit_rate:number|null;net_expectancy:number|null}>;
+  equity_curve:Point[];
+  scores:{date:string;training_end:string;headline_count:number;score:number;probability_up:number;lexicon:number;forward_return:number}[];
+  prior_research:{eligible:number;abstained:number;stress:{runs:number;loss_fraction:number;p95_drawdown:number};calibration:Record<string,{count:number;win_rate:number|null;break_even_hit_rate:number|null}>};
+};
+function NewsResearch(){
+  const [report,setReport]=useState<NewsReport|null>(null);
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{fetch("/news_research.json").then(r=>{if(!r.ok)throw Error();return r.json()}).then(setReport).catch(()=>setFailed(true))},[]);
+  if(!report)return <section><h2>News research</h2><p>{failed?"Research report unavailable":"Loading historical experiment…"}</p></section>;
+  const pct=(v:number|null)=>v===null?"—":fmt(v*100)+"%";
+  return <div className="stack">
+    <section><h2>News signal research <small>Historical experiment · {report.start} to {report.end}</small></h2>
+      <p>{report.model} · {report.scored_sessions} scored sessions · {pct(report.balanced_accuracy)} balanced direction accuracy. {report.date_precision}. <a href={report.source} target="_blank" rel="noreferrer" className="link">Source archive</a></p>
+      <div className="scroll"><table><thead><tr>{["Strategy","Return","Sharpe","Drawdown","Trades","Win rate","Break-even","Net P&L/trade"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{Object.entries(report.methods).map(([k,v])=><tr key={k}><td>{k.replaceAll("_"," ")}</td><td className={tint(v.return_pct)}>{signed(v.return_pct)}%</td><td>{v.sharpe??"—"}</td><td>{v.max_drawdown_pct}%</td><td>{v.trade_count}</td><td>{pct(v.win_rate)}</td><td>{pct(v.break_even_hit_rate)}</td><td>{v.net_expectancy===null?"—":signed(v.net_expectancy)}</td></tr>)}</tbody></table></div>
+      <p>Text model return difference vs original: {signed(report.edge_vs_original)} percentage points · vs word count: {signed(report.edge_vs_word_count)} points. All three share the same options pricing, costs and exits.</p>
+      <h3>Equity curve · USD</h3><Curves points={report.equity_curve} keys={["original","text_model","word_count"]} names={["Original","Text model","Word count"]} x="date"/>
+    </section>
+    <div className="proof"><section><h2>Conviction calibration <small>Prior options replay</small></h2><table><thead><tr><th>Bucket</th><th>Trades</th><th>Win rate</th><th>Break-even</th></tr></thead><tbody>{Object.entries(report.prior_research.calibration).map(([k,v])=><tr key={k}><td>{k}</td><td>{v.count}</td><td>{pct(v.win_rate)}</td><td>{pct(v.break_even_hit_rate)}</td></tr>)}</tbody></table><p>{report.prior_research.abstained} abstentions, {report.prior_research.eligible} research candidates, using past closed trades.</p></section><section><h2>Drawdown stress</h2><div className="pair">Bootstrap runs <b>{report.prior_research.stress.runs}</b></div><div className="pair">Loss fraction <b>{pct(report.prior_research.stress.loss_fraction)}</b></div><div className="pair">95th percentile drawdown <b>{pct(report.prior_research.stress.p95_drawdown)}</b></div><p>Block bootstrap over prior modeled trade P&L.</p></section></div>
+    <section><h2>Out-of-sample scores <small>Last 30 scored sessions</small></h2><div className="scroll"><table><thead><tr>{["Session","Training ends","Headlines","Text score","Word score","5-day return"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{report.scores.slice(-30).reverse().map(r=><tr key={r.date}><td>{r.date}</td><td>{r.training_end}</td><td>{r.headline_count}</td><td className={tint(r.score)}>{signed(r.score)}</td><td>{r.lexicon.toFixed(4)}</td><td className={tint(r.forward_return)}>{pct(r.forward_return)}</td></tr>)}</tbody></table></div><p>Historical, date-only archive. Models are trained with a ten-session gap. Financial text and market data may have historical availability or selection bias. Scores have no permission to place orders.</p></section>
+  </div>;
+}
 function Proof({ data, events }: { data: Results; events: EventRow[] }) {
   const s = data.summary;
   const [proof, set] = useState<{
@@ -673,6 +698,7 @@ function Terminal({ r, data }: { r: Replay; data: Results }) {
               <ChartNoAxesCombined />
               Backtest & proof
             </TabsTrigger>
+            <TabsTrigger value="research">News research</TabsTrigger>
           </TabsList>
           <div className="controls">
             <span>{halt ? "HALTED" : i + 1 + " / " + r.events.length}</span>
@@ -856,6 +882,7 @@ function Terminal({ r, data }: { r: Replay; data: Results }) {
         <TabsContent value="proof">
           <Proof data={data} events={r.events} />
         </TabsContent>
+        <TabsContent value="research"><NewsResearch /></TabsContent>
       </Tabs>
       <ReplayPanel recordedCases={cases.examples} />
       <details className="replay-source">

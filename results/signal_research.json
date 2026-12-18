@@ -1,0 +1,962 @@
+{
+  "stage": "HISTORICAL_RESEARCH",
+  "news_status": "NO_TIMESTAMPED_NEWS_DATA",
+  "prompt_hash": "edba9c97116d0b95e1437abcd4b6d97d921742eb08c3aca79ab8f9fc51472af4",
+  "underlying_rule_comparison": {
+    "cash": {
+      "total_return_pct": 0.0,
+      "max_drawdown_pct": 0.0
+    },
+    "buy_and_hold": {
+      "total_return_pct": 18.0187,
+      "max_drawdown_pct": 16.3311
+    },
+    "trend_following": {
+      "total_return_pct": 7.9004,
+      "max_drawdown_pct": 12.8961
+    },
+    "momentum": {
+      "total_return_pct": 16.2893,
+      "max_drawdown_pct": 10.4745
+    },
+    "short_term_reversal": {
+      "total_return_pct": 6.2963,
+      "max_drawdown_pct": 9.1442
+    },
+    "walk_forward_selector": {
+      "total_return_pct": 1.5999,
+      "max_drawdown_pct": 6.3975
+    }
+  },
+  "underlying_test_days": 1344,
+  "full_sample": {
+    "count": 73,
+    "win_rate": 0.3835616438356164,
+    "break_even_hit_rate": 0.3950490738824612,
+    "net_expectancy": -4.542602739726021
+  },
+  "random_baseline": {
+    "count": 69,
+    "win_rate": 0.391304347826087,
+    "break_even_hit_rate": 0.3982645422625939,
+    "net_expectancy": -2.7369565217391276
+  },
+  "calibration": {
+    "60-69": {
+      "count": 0,
+      "win_rate": null,
+      "break_even_hit_rate": null,
+      "net_expectancy": null
+    },
+    "70-79": {
+      "count": 0,
+      "win_rate": null,
+      "break_even_hit_rate": null,
+      "net_expectancy": null
+    },
+    "80-89": {
+      "count": 63,
+      "win_rate": 0.3968253968253968,
+      "break_even_hit_rate": 0.3933886885630784,
+      "net_expectancy": 1.3638095238095305
+    },
+    "90+": {
+      "count": 10,
+      "win_rate": 0.3,
+      "break_even_hit_rate": 0.40887231656938083,
+      "net_expectancy": -41.753
+    }
+  },
+  "embargo_days": 10,
+  "min_samples": 20,
+  "eligible": 42,
+  "abstained": 31,
+  "selected_trade_net_pnl": -395.47999999999985,
+  "stress": {
+    "runs": 2000,
+    "block_size": 5,
+    "trade_count": 73,
+    "loss_fraction": 0.468,
+    "median_drawdown": 0.01590699334811002,
+    "p95_drawdown": 0.032621137061648056
+  },
+  "rows": [
+    {
+      "entry": "2021-10-05",
+      "bucket": "80-89",
+      "history": {
+        "count": 0,
+        "win_rate": null,
+        "break_even_hit_rate": null,
+        "net_expectancy": null
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -250.97
+    },
+    {
+      "entry": "2021-10-13",
+      "bucket": "80-89",
+      "history": {
+        "count": 0,
+        "win_rate": null,
+        "break_even_hit_rate": null,
+        "net_expectancy": null
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -168.65
+    },
+    {
+      "entry": "2021-11-03",
+      "bucket": "80-89",
+      "history": {
+        "count": 2,
+        "win_rate": 0.0,
+        "break_even_hit_rate": null,
+        "net_expectancy": -209.81
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 263.8
+    },
+    {
+      "entry": "2021-11-16",
+      "bucket": "80-89",
+      "history": {
+        "count": 2,
+        "win_rate": 0.0,
+        "break_even_hit_rate": null,
+        "net_expectancy": -209.81
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -147.0
+    },
+    {
+      "entry": "2022-08-12",
+      "bucket": "80-89",
+      "history": {
+        "count": 4,
+        "win_rate": 0.25,
+        "break_even_hit_rate": 0.4172398050102355,
+        "net_expectancy": -75.705
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -226.07
+    },
+    {
+      "entry": "2022-08-26",
+      "bucket": "80-89",
+      "history": {
+        "count": 4,
+        "win_rate": 0.25,
+        "break_even_hit_rate": 0.4172398050102355,
+        "net_expectancy": -75.705
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -153.6
+    },
+    {
+      "entry": "2023-06-09",
+      "bucket": "80-89",
+      "history": {
+        "count": 6,
+        "win_rate": 0.16666666666666666,
+        "break_even_hit_rate": 0.4177345946876559,
+        "net_expectancy": -113.74833333333333
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 261.8
+    },
+    {
+      "entry": "2023-06-15",
+      "bucket": "90+",
+      "history": {
+        "count": 0,
+        "win_rate": null,
+        "break_even_hit_rate": null,
+        "net_expectancy": null
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -192.23
+    },
+    {
+      "entry": "2023-06-26",
+      "bucket": "80-89",
+      "history": {
+        "count": 7,
+        "win_rate": 0.2857142857142857,
+        "break_even_hit_rate": 0.4186586676930837,
+        "net_expectancy": -60.098571428571425
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 262.8
+    },
+    {
+      "entry": "2023-07-03",
+      "bucket": "90+",
+      "history": {
+        "count": 0,
+        "win_rate": null,
+        "break_even_hit_rate": null,
+        "net_expectancy": null
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -150.0
+    },
+    {
+      "entry": "2023-07-07",
+      "bucket": "80-89",
+      "history": {
+        "count": 7,
+        "win_rate": 0.2857142857142857,
+        "break_even_hit_rate": 0.4186586676930837,
+        "net_expectancy": -60.098571428571425
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 262.8
+    },
+    {
+      "entry": "2023-07-13",
+      "bucket": "90+",
+      "history": {
+        "count": 1,
+        "win_rate": 0.0,
+        "break_even_hit_rate": null,
+        "net_expectancy": -192.23
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 260.8
+    },
+    {
+      "entry": "2023-07-20",
+      "bucket": "90+",
+      "history": {
+        "count": 2,
+        "win_rate": 0.0,
+        "break_even_hit_rate": null,
+        "net_expectancy": -171.115
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 156.5
+    },
+    {
+      "entry": "2023-08-01",
+      "bucket": "90+",
+      "history": {
+        "count": 3,
+        "win_rate": 0.3333333333333333,
+        "break_even_hit_rate": 0.3961774886262343,
+        "net_expectancy": -27.143333333333334
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -153.6
+    },
+    {
+      "entry": "2023-08-03",
+      "bucket": "80-89",
+      "history": {
+        "count": 9,
+        "win_rate": 0.4444444444444444,
+        "break_even_hit_rate": 0.4186586676930837,
+        "net_expectancy": 11.656666666666675
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -144.6
+    },
+    {
+      "entry": "2023-08-15",
+      "bucket": "80-89",
+      "history": {
+        "count": 9,
+        "win_rate": 0.4444444444444444,
+        "break_even_hit_rate": 0.4186586676930837,
+        "net_expectancy": 11.656666666666675
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -145.2
+    },
+    {
+      "entry": "2023-10-06",
+      "bucket": "80-89",
+      "history": {
+        "count": 11,
+        "win_rate": 0.36363636363636365,
+        "break_even_hit_rate": 0.40189030754074695,
+        "net_expectancy": -16.808181818181808
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -156.6
+    },
+    {
+      "entry": "2023-11-01",
+      "bucket": "80-89",
+      "history": {
+        "count": 12,
+        "win_rate": 0.3333333333333333,
+        "break_even_hit_rate": 0.398470425654275,
+        "net_expectancy": -28.457499999999992
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -217.62
+    },
+    {
+      "entry": "2023-11-09",
+      "bucket": "80-89",
+      "history": {
+        "count": 12,
+        "win_rate": 0.3333333333333333,
+        "break_even_hit_rate": 0.398470425654275,
+        "net_expectancy": -28.457499999999992
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -154.2
+    },
+    {
+      "entry": "2023-11-16",
+      "bucket": "80-89",
+      "history": {
+        "count": 13,
+        "win_rate": 0.3076923076923077,
+        "break_even_hit_rate": 0.4050574643253318,
+        "net_expectancy": -43.00846153846153
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 254.8
+    },
+    {
+      "entry": "2023-11-28",
+      "bucket": "80-89",
+      "history": {
+        "count": 14,
+        "win_rate": 0.2857142857142857,
+        "break_even_hit_rate": 0.40170881796512703,
+        "net_expectancy": -50.950714285714284
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 248.5
+    },
+    {
+      "entry": "2023-12-11",
+      "bucket": "90+",
+      "history": {
+        "count": 5,
+        "win_rate": 0.4,
+        "break_even_hit_rate": 0.44200288826686157,
+        "net_expectancy": -15.706
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 262.8
+    },
+    {
+      "entry": "2023-12-14",
+      "bucket": "90+",
+      "history": {
+        "count": 5,
+        "win_rate": 0.4,
+        "break_even_hit_rate": 0.44200288826686157,
+        "net_expectancy": -15.706
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -153.6
+    },
+    {
+      "entry": "2023-12-18",
+      "bucket": "80-89",
+      "history": {
+        "count": 15,
+        "win_rate": 0.3333333333333333,
+        "break_even_hit_rate": 0.4031774176227177,
+        "net_expectancy": -30.56733333333333
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 209.08
+    },
+    {
+      "entry": "2023-12-29",
+      "bucket": "80-89",
+      "history": {
+        "count": 16,
+        "win_rate": 0.375,
+        "break_even_hit_rate": 0.40513683192216765,
+        "net_expectancy": -13.125624999999992
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -179.32
+    },
+    {
+      "entry": "2024-01-03",
+      "bucket": "80-89",
+      "history": {
+        "count": 16,
+        "win_rate": 0.375,
+        "break_even_hit_rate": 0.40513683192216765,
+        "net_expectancy": -13.125624999999992
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 250.8
+    },
+    {
+      "entry": "2024-01-12",
+      "bucket": "90+",
+      "history": {
+        "count": 7,
+        "win_rate": 0.42857142857142855,
+        "break_even_hit_rate": 0.4173097806879446,
+        "net_expectancy": 4.3814285714285734
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -147.6
+    },
+    {
+      "entry": "2024-01-17",
+      "bucket": "80-89",
+      "history": {
+        "count": 18,
+        "win_rate": 0.3888888888888889,
+        "break_even_hit_rate": 0.4122502476050705,
+        "net_expectancy": -10.01388888888888
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 258.8
+    },
+    {
+      "entry": "2024-01-22",
+      "bucket": "80-89",
+      "history": {
+        "count": 19,
+        "win_rate": 0.42105263157894735,
+        "break_even_hit_rate": 0.4123873406805092,
+        "net_expectancy": 3.71315789473685
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": 152.05
+    },
+    {
+      "entry": "2024-02-02",
+      "bucket": "80-89",
+      "history": {
+        "count": 20,
+        "win_rate": 0.45,
+        "break_even_hit_rate": 0.4116399153400809,
+        "net_expectancy": 16.46750000000001
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 261.8
+    },
+    {
+      "entry": "2024-02-08",
+      "bucket": "90+",
+      "history": {
+        "count": 8,
+        "win_rate": 0.375,
+        "break_even_hit_rate": 0.4128555370804909,
+        "net_expectancy": -14.616249999999997
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -151.8
+    },
+    {
+      "entry": "2024-02-14",
+      "bucket": "80-89",
+      "history": {
+        "count": 21,
+        "win_rate": 0.47619047619047616,
+        "break_even_hit_rate": 0.42151035772315054,
+        "net_expectancy": 22.92380952380953
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 269.8
+    },
+    {
+      "entry": "2024-02-23",
+      "bucket": "80-89",
+      "history": {
+        "count": 22,
+        "win_rate": 0.5,
+        "break_even_hit_rate": 0.41975572571833303,
+        "net_expectancy": 33.78181818181819
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -145.2
+    },
+    {
+      "entry": "2024-02-28",
+      "bucket": "80-89",
+      "history": {
+        "count": 22,
+        "win_rate": 0.5,
+        "break_even_hit_rate": 0.41975572571833303,
+        "net_expectancy": 33.78181818181819
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 264.8
+    },
+    {
+      "entry": "2024-03-08",
+      "bucket": "80-89",
+      "history": {
+        "count": 23,
+        "win_rate": 0.5217391304347826,
+        "break_even_hit_rate": 0.41764556430322125,
+        "net_expectancy": 44.04347826086958
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -154.86
+    },
+    {
+      "entry": "2024-03-13",
+      "bucket": "80-89",
+      "history": {
+        "count": 24,
+        "win_rate": 0.5,
+        "break_even_hit_rate": 0.4140087120926858,
+        "net_expectancy": 36.15833333333334
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -150.0
+    },
+    {
+      "entry": "2024-03-15",
+      "bucket": "80-89",
+      "history": {
+        "count": 24,
+        "win_rate": 0.5,
+        "break_even_hit_rate": 0.4140087120926858,
+        "net_expectancy": 36.15833333333334
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 259.8
+    },
+    {
+      "entry": "2024-03-20",
+      "bucket": "80-89",
+      "history": {
+        "count": 25,
+        "win_rate": 0.52,
+        "break_even_hit_rate": 0.41262000138262245,
+        "net_expectancy": 45.304
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 257.8
+    },
+    {
+      "entry": "2024-04-01",
+      "bucket": "80-89",
+      "history": {
+        "count": 28,
+        "win_rate": 0.5,
+        "break_even_hit_rate": 0.4074484453612739,
+        "net_expectancy": 38.84071428571429
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -155.16
+    },
+    {
+      "entry": "2024-06-21",
+      "bucket": "80-89",
+      "history": {
+        "count": 30,
+        "win_rate": 0.5,
+        "break_even_hit_rate": 0.4053652191060193,
+        "net_expectancy": 39.67266666666667
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -147.0
+    },
+    {
+      "entry": "2024-07-02",
+      "bucket": "80-89",
+      "history": {
+        "count": 30,
+        "win_rate": 0.5,
+        "break_even_hit_rate": 0.4053652191060193,
+        "net_expectancy": 39.67266666666667
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 258.8
+    },
+    {
+      "entry": "2024-07-08",
+      "bucket": "90+",
+      "history": {
+        "count": 9,
+        "win_rate": 0.3333333333333333,
+        "break_even_hit_rate": 0.4109214691883605,
+        "net_expectancy": -29.85888888888889
+      },
+      "decision": "ABSTAIN",
+      "actual_net_pnl": -148.8
+    },
+    {
+      "entry": "2024-07-19",
+      "bucket": "80-89",
+      "history": {
+        "count": 32,
+        "win_rate": 0.5,
+        "break_even_hit_rate": 0.40275138629953633,
+        "net_expectancy": 40.68687500000001
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -154.2
+    },
+    {
+      "entry": "2024-07-23",
+      "bucket": "80-89",
+      "history": {
+        "count": 32,
+        "win_rate": 0.5,
+        "break_even_hit_rate": 0.40275138629953633,
+        "net_expectancy": 40.68687500000001
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -180.2
+    },
+    {
+      "entry": "2024-08-01",
+      "bucket": "80-89",
+      "history": {
+        "count": 33,
+        "win_rate": 0.48484848484848486,
+        "break_even_hit_rate": 0.40154790182768396,
+        "net_expectancy": 34.78121212121213
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -147.0
+    },
+    {
+      "entry": "2024-08-13",
+      "bucket": "80-89",
+      "history": {
+        "count": 35,
+        "win_rate": 0.45714285714285713,
+        "break_even_hit_rate": 0.40093446645105973,
+        "net_expectancy": 23.445142857142862
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -154.2
+    },
+    {
+      "entry": "2024-08-16",
+      "bucket": "80-89",
+      "history": {
+        "count": 35,
+        "win_rate": 0.45714285714285713,
+        "break_even_hit_rate": 0.40093446645105973,
+        "net_expectancy": 23.445142857142862
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 260.8
+    },
+    {
+      "entry": "2024-10-17",
+      "bucket": "80-89",
+      "history": {
+        "count": 37,
+        "win_rate": 0.4594594594594595,
+        "break_even_hit_rate": 0.39938081150290183,
+        "net_expectancy": 25.05891891891892
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -145.8
+    },
+    {
+      "entry": "2024-10-23",
+      "bucket": "80-89",
+      "history": {
+        "count": 37,
+        "win_rate": 0.4594594594594595,
+        "break_even_hit_rate": 0.39938081150290183,
+        "net_expectancy": 25.05891891891892
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -148.2
+    },
+    {
+      "entry": "2024-11-14",
+      "bucket": "80-89",
+      "history": {
+        "count": 39,
+        "win_rate": 0.4358974358974359,
+        "break_even_hit_rate": 0.396806328397851,
+        "net_expectancy": 16.235384615384618
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -181.75
+    },
+    {
+      "entry": "2024-12-26",
+      "bucket": "80-89",
+      "history": {
+        "count": 40,
+        "win_rate": 0.425,
+        "break_even_hit_rate": 0.39787461052875395,
+        "net_expectancy": 11.285750000000005
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -147.0
+    },
+    {
+      "entry": "2025-01-07",
+      "bucket": "80-89",
+      "history": {
+        "count": 41,
+        "win_rate": 0.4146341463414634,
+        "break_even_hit_rate": 0.39675461139710455,
+        "net_expectancy": 7.425121951219518
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -149.4
+    },
+    {
+      "entry": "2025-01-14",
+      "bucket": "80-89",
+      "history": {
+        "count": 41,
+        "win_rate": 0.4146341463414634,
+        "break_even_hit_rate": 0.39675461139710455,
+        "net_expectancy": 7.425121951219518
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -155.4
+    },
+    {
+      "entry": "2025-01-16",
+      "bucket": "80-89",
+      "history": {
+        "count": 41,
+        "win_rate": 0.4146341463414634,
+        "break_even_hit_rate": 0.39675461139710455,
+        "net_expectancy": 7.425121951219518
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 253.8
+    },
+    {
+      "entry": "2025-03-20",
+      "bucket": "80-89",
+      "history": {
+        "count": 44,
+        "win_rate": 0.4090909090909091,
+        "break_even_hit_rate": 0.3951957684460105,
+        "net_expectancy": 5.759772727272733
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -154.2
+    },
+    {
+      "entry": "2025-03-21",
+      "bucket": "80-89",
+      "history": {
+        "count": 44,
+        "win_rate": 0.4090909090909091,
+        "break_even_hit_rate": 0.3951957684460105,
+        "net_expectancy": 5.759772727272733
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -153.6
+    },
+    {
+      "entry": "2025-03-27",
+      "bucket": "80-89",
+      "history": {
+        "count": 44,
+        "win_rate": 0.4090909090909091,
+        "break_even_hit_rate": 0.3951957684460105,
+        "net_expectancy": 5.759772727272733
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 250.8
+    },
+    {
+      "entry": "2025-07-17",
+      "bucket": "80-89",
+      "history": {
+        "count": 47,
+        "win_rate": 0.40425531914893614,
+        "break_even_hit_rate": 0.3941557046989621,
+        "net_expectancy": 4.1793617021276654
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 261.8
+    },
+    {
+      "entry": "2025-07-24",
+      "bucket": "80-89",
+      "history": {
+        "count": 47,
+        "win_rate": 0.40425531914893614,
+        "break_even_hit_rate": 0.3941557046989621,
+        "net_expectancy": 4.1793617021276654
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -149.4
+    },
+    {
+      "entry": "2025-07-31",
+      "bucket": "80-89",
+      "history": {
+        "count": 47,
+        "win_rate": 0.40425531914893614,
+        "break_even_hit_rate": 0.3941557046989621,
+        "net_expectancy": 4.1793617021276654
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -147.6
+    },
+    {
+      "entry": "2025-08-01",
+      "bucket": "80-89",
+      "history": {
+        "count": 47,
+        "win_rate": 0.40425531914893614,
+        "break_even_hit_rate": 0.3941557046989621,
+        "net_expectancy": 4.1793617021276654
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -147.6
+    },
+    {
+      "entry": "2025-08-05",
+      "bucket": "80-89",
+      "history": {
+        "count": 48,
+        "win_rate": 0.4166666666666667,
+        "break_even_hit_rate": 0.393628103064197,
+        "net_expectancy": 9.54645833333334
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 264.8
+    },
+    {
+      "entry": "2025-08-13",
+      "bucket": "80-89",
+      "history": {
+        "count": 51,
+        "win_rate": 0.39215686274509803,
+        "break_even_hit_rate": 0.3915096405030457,
+        "net_expectancy": 0.26725490196079205
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -151.8
+    },
+    {
+      "entry": "2025-08-20",
+      "bucket": "80-89",
+      "history": {
+        "count": 51,
+        "win_rate": 0.39215686274509803,
+        "break_even_hit_rate": 0.3915096405030457,
+        "net_expectancy": 0.26725490196079205
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -148.8
+    },
+    {
+      "entry": "2025-08-21",
+      "bucket": "80-89",
+      "history": {
+        "count": 51,
+        "win_rate": 0.39215686274509803,
+        "break_even_hit_rate": 0.3915096405030457,
+        "net_expectancy": 0.26725490196079205
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 263.8
+    },
+    {
+      "entry": "2025-09-17",
+      "bucket": "80-89",
+      "history": {
+        "count": 55,
+        "win_rate": 0.4,
+        "break_even_hit_rate": 0.38937340874715826,
+        "net_expectancy": 4.393272727272734
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -28.41
+    },
+    {
+      "entry": "2025-09-25",
+      "bucket": "80-89",
+      "history": {
+        "count": 55,
+        "win_rate": 0.4,
+        "break_even_hit_rate": 0.38937340874715826,
+        "net_expectancy": 4.393272727272734
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 265.8
+    },
+    {
+      "entry": "2025-10-02",
+      "bucket": "80-89",
+      "history": {
+        "count": 55,
+        "win_rate": 0.4,
+        "break_even_hit_rate": 0.38937340874715826,
+        "net_expectancy": 4.393272727272734
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 59.99
+    },
+    {
+      "entry": "2025-10-09",
+      "bucket": "80-89",
+      "history": {
+        "count": 56,
+        "win_rate": 0.39285714285714285,
+        "break_even_hit_rate": 0.3835597539909097,
+        "net_expectancy": 3.8075000000000085
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -150.0
+    },
+    {
+      "entry": "2026-04-17",
+      "bucket": "80-89",
+      "history": {
+        "count": 59,
+        "win_rate": 0.4067796610169492,
+        "break_even_hit_rate": 0.390372428311844,
+        "net_expectancy": 6.593389830508482
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": 138.51
+    },
+    {
+      "entry": "2026-05-15",
+      "bucket": "80-89",
+      "history": {
+        "count": 60,
+        "win_rate": 0.4166666666666667,
+        "break_even_hit_rate": 0.3945539778982339,
+        "net_expectancy": 8.792000000000007
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -147.0
+    },
+    {
+      "entry": "2026-05-29",
+      "bucket": "80-89",
+      "history": {
+        "count": 61,
+        "win_rate": 0.4098360655737705,
+        "break_even_hit_rate": 0.3941360082258896,
+        "net_expectancy": 6.238032786885253
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -145.8
+    },
+    {
+      "entry": "2026-06-05",
+      "bucket": "80-89",
+      "history": {
+        "count": 61,
+        "win_rate": 0.4098360655737705,
+        "break_even_hit_rate": 0.3941360082258896,
+        "net_expectancy": 6.238032786885253
+      },
+      "decision": "RESEARCH_CANDIDATE",
+      "actual_net_pnl": -148.8
+    }
+  ],
+  "execution_enabled": false
+}

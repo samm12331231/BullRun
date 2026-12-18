@@ -1,408 +1,371 @@
-"""
-backtest.py — Historical backtest for BullRun
+"""Daily walk-forward simulation. VIX is a proxy, not contract-level IV."""
 
-Runs the Scout's regime detection + Risk Engine gates on 90 days of SPY data.
-Simulates bull call spread entries when regime is BULLISH, tracks P&L with
-take-profit (50%) and stop-loss (30%) rules, and outputs an equity curve.
-
-Usage:
-    python backtest.py              # prints stats + saves backtest_results.json
-    python backtest.py --json       # JSON only (for API endpoint)
-"""
-
-import json
-import sys
-import os
+from datetime import datetime, timedelta, date, time
+from collections import Counter
+from pathlib import Path
+from statistics import NormalDist
+import math, json, random, hashlib
 import pandas as pd
 import numpy as np
-import yfinance as yf
-import ta
-from datetime import datetime, timedelta
+from agents import scout_agent as scout, quant_agent as quant
+from agents.risk_engine import RiskEngine, NY, sessions
+from config import RISK_LIMITS as L
 
-# Add project root to path
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import RISK_LIMITS, ADX_TREND_THRESHOLD, ATR_VOLATILE_MULTIPLIER, EMA_FAST, EMA_SLOW
-from agents.risk_engine import RiskEngine
-
-
-# ── Config ──────────────────────────────────────────────────────────────────
-INITIAL_CAPITAL = 100_000.0
-LOOKBACK = 90           # days of history
-ENTRYDelta_LONG = 0.58  # long leg delta target
-ENTRY_WIDTH = 3.0       # spread width target
-MAX_CONTRACTS = 2       # max contracts per trade
-TAKE_PROFIT_PCT = 0.50  # close at +50% of max profit
-STOP_LOSS_PCT = 0.30    # close at -30% of debit
+ROOT = Path(__file__).parent
+START = 100000.0
+HALF = 0.02
+FEE = 0.65 * 2
+N = NormalDist()
 
 
-def fetch_data() -> pd.DataFrame:
-    """Fetch 90+ days of SPY OHLCV from yfinance."""
-    ticker = yf.Ticker("SPY")
-    df = ticker.history(period="120d")  # extra buffer for indicator warmup
-    df = df[["Open", "High", "Low", "Close", "Volume"]].copy()
-    df.index = pd.to_datetime(df.index).tz_localize(None)
-    return df
+def bs(s, k, days, iv, call):
+    """Zero carry, per share, theta/day and vega/volatility point."""
+    sign = 1 if call else -1
+    if days <= 0:
+        return max(0, sign * (s - k)), sign * int(sign * (s - k) > 0), 0.0, 0.0, 0.0
+    t = days / 365
+    v = iv * math.sqrt(t)
+    d = math.log(s / k) / v + v / 2
+    return (
+        sign * (s * N.cdf(sign * d) - k * N.cdf(sign * (d - v))),
+        sign * N.cdf(sign * d),
+        N.pdf(d) / (s * v),
+        -s * N.pdf(d) * iv / (2 * math.sqrt(t) * 365),
+        s * N.pdf(d) * math.sqrt(t) / 100,
+    )
 
 
-def compute_regime(df: pd.DataFrame, i: int) -> dict:
-    """Compute regime at index i using data up to that point."""
-    window = df.iloc[max(0, i - 60):i + 1].copy()
-    if len(window) < 35:
-        return {"regime": "NEUTRAL", "adx": 0, "rsi": 50, "atr_ratio": 1.0, "current_price": float(window["Close"].iloc[-1])}
-
-    close = window["Close"]
-    high = window["High"]
-    low = window["Low"]
-
-    adx_series = ta.trend.adx(high, low, close, window=14)
-    adx = float(adx_series.iloc[-1]) if not np.isnan(adx_series.iloc[-1]) else 0
-
-    atr = ta.volatility.average_true_range(high, low, close, window=14)
-    atr_20 = atr.rolling(20).mean()
-    current_atr = float(atr.iloc[-1]) if not np.isnan(atr.iloc[-1]) else 1.0
-    avg_atr = float(atr_20.iloc[-1]) if not np.isnan(atr_20.iloc[-1]) else current_atr
-    atr_ratio = current_atr / avg_atr if avg_atr > 0 else 1.0
-
-    ema_fast = ta.trend.ema_indicator(close, window=EMA_FAST)
-    ema_slow = ta.trend.ema_indicator(close, window=EMA_SLOW)
-    ef = float(ema_fast.iloc[-1]) if not np.isnan(ema_fast.iloc[-1]) else close.iloc[-1]
-    es = float(ema_slow.iloc[-1]) if not np.isnan(ema_slow.iloc[-1]) else close.iloc[-1]
-
-    rsi_series = ta.momentum.rsi(close, window=14)
-    rsi = float(rsi_series.iloc[-1]) if not np.isnan(rsi_series.iloc[-1]) else 50
-
-    macd_hist = ta.trend.macd_diff(close)
-    mh_now = float(macd_hist.iloc[-1]) if not np.isnan(macd_hist.iloc[-1]) else 0
-    mh_prev = float(macd_hist.iloc[-2]) if len(macd_hist) > 1 and not np.isnan(macd_hist.iloc[-2]) else 0
-
-    current_price = float(close.iloc[-1])
-    price_above_ema = current_price > ef
-    ema_bullish = ef > es
-    macd_bullish = mh_now > 0 and mh_now > mh_prev
-
-    # Classify regime (same logic as scout_agent.py)
-    if atr_ratio >= ATR_VOLATILE_MULTIPLIER:
-        regime = "VOLATILE"
-    elif adx > ADX_TREND_THRESHOLD:
-        bullish_signals = sum([price_above_ema, ema_bullish, macd_bullish, rsi > 50])
-        bearish_signals = sum([not price_above_ema, not ema_bullish, mh_now < 0 and mh_now < mh_prev, rsi < 50])
-        if bullish_signals >= 2:
-            regime = "BULLISH"
-        elif bearish_signals >= 2:
-            regime = "BEARISH"
-        else:
-            regime = "NEUTRAL"
-    else:
-        regime = "NEUTRAL"
-
-    return {
-        "regime": regime,
-        "adx": round(adx, 2),
-        "rsi": round(rsi, 2),
-        "atr_ratio": round(atr_ratio, 2),
-        "current_price": round(current_price, 2),
-    }
+def chain(s, iv, now, call):
+    rows = []
+    for days in range(L.min_dte, L.max_dte + 1):
+        exp = now.date() + timedelta(days=days)
+        if exp.weekday() != 4 or exp not in sessions(exp.year):
+            continue
+        for k in range(round(s) - 28, round(s) + 29):
+            price, delta, gamma, theta, vega = bs(s, k, days + 0.27, iv, call)
+            if not 0.24 < abs(delta) < 0.66:
+                continue
+            rows.append(
+                dict(
+                    strike=k,
+                    expiry=str(exp),
+                    dte=days,
+                    symbol=f"SPY{exp:%y%m%d}{'C' if call else 'P'}{k*1000:08}",
+                    type="call" if call else "put",
+                    timestamp=now.isoformat(),
+                    bid=round(price - HALF, 2),
+                    ask=round(price + HALF, 2),
+                    delta=delta,
+                    gamma=gamma,
+                    theta=theta,
+                    vega=vega,
+                    implied_volatility=iv,
+                )
+            )
+    return rows
 
 
-def simulate_option_price(current_price: float, strike_offset: float, days_to_exp: int, iv: float = 0.20) -> float:
-    """Rough Black-Scholes-inspired option price estimate for backtesting."""
-    # Simplified: intrinsic + time value approximation
-    intrinsic = max(0, current_price - (current_price + strike_offset))
-    time_value = current_price * iv * np.sqrt(days_to_exp / 365) * 0.4
-    return round(max(0.05, intrinsic + time_value), 2)
+def mark(p, s, days, iv):
+    a, b = [
+        bs(s, p[k]["strike"], days, iv, p[k]["type"] == "call")
+        for k in ("long_leg", "short_leg")
+    ]
+    w = p["spread_width"]
+    credit = p["net_debit"] < 0
+    return max(-w * credit, min(w * (not credit), a[0] - b[0])), a[1]
 
 
-def run_backtest() -> dict:
-    """Run the full backtest and return results."""
-    print("[Backtest] Fetching SPY data...")
-    df = fetch_data()
-    print(f"[Backtest] Loaded {len(df)} bars from {df.index[0].date()} to {df.index[-1].date()}")
+def exit_rule(low, high, p, days, held, delta):
+    if low <= -L.stop_loss_pct * p["max_loss_per_contract"]:
+        return "STOP"
+    if high >= L.take_profit_pct * p["max_profit_per_contract"]:
+        return "TARGET"
+    if days < L.min_dte_exit:
+        return "DTE"
+    if abs(delta) < L.min_delta_exit:
+        return "DELTA"
+    if held >= L.max_hold_days:
+        return "MAX_HOLD"
 
-    engine = RiskEngine()
-    capital = INITIAL_CAPITAL
-    peak_equity = INITIAL_CAPITAL
-    equity_curve = []
+
+def stats(curve, trades=None):
+    e = np.array(curve)
+    r = np.diff(e) / e[:-1]
+    down = np.minimum(r, 0)
+
+    def annual(sd):
+        return round(float(r.mean() / sd * math.sqrt(252)), 4) if sd else None
+
+    result = dict(
+        final_equity=round(float(e[-1]), 2),
+        return_pct=round(float((e[-1] / e[0] - 1) * 100), 3),
+        sharpe=annual(r.std(ddof=1)),
+        sortino=annual(math.sqrt(np.mean(down**2))),
+        max_drawdown_pct=round(
+            float((e / np.maximum.accumulate(e) - 1).min() * 100), 3
+        ),
+    )
+    if trades is None:
+        return result
+    pnls = [x["pnl"] for x in trades]
+    loss = -sum(min(0, x) for x in pnls)
+    buckets = {}
+    for start, label in zip([60, 70, 80, 90], ["60-69", "70-79", "80-89", "90+"]):
+        group = [
+            x
+            for x in trades
+            if start <= x["conviction_score"] < (start + 10 if start < 90 else 101)
+        ]
+        buckets[label] = dict(
+            count=len(group),
+            win_rate=(
+                round(sum(x["pnl"] > 0 for x in group) / len(group), 4)
+                if group
+                else None
+            ),
+        )
+    result.update(
+        trade_count=len(trades),
+        profit_factor=round(sum(max(0, x) for x in pnls) / loss, 4) if loss else None,
+        exit_reason_counts=dict(Counter(x["exit_reason"] for x in trades)),
+        win_rate_by_conviction=buckets,
+    )
+    return result
+
+
+def fetch_data():
+    bars = pd.read_csv(ROOT / "SPY-ohlc.csv", index_col=0, parse_dates=True)
+    vix = pd.read_csv(ROOT / "VIX.csv", index_col=0, parse_dates=True) / 100
+    d = scout.features(bars).join(vix)
+    if (
+        d[["OPEN", "CLOSE"]].isna().any().any()
+        or not d.index.is_monotonic_increasing
+        or not d.index.is_unique
+    ):
+        raise ValueError("Missing or unordered observations")
+    return d
+
+
+def simulate(d, baseline=False, *, entry_filter=None, start_index=90):
+    rng = random.Random(731)
+    cash = START
+    curve = [cash]
     trades = []
-    open_position = None
-
-    # Daily tracking
-    daily_pnl = 0.0
-    winning_days = 0
-    losing_days = 0
-
-    for i in range(35, len(df)):  # start after indicator warmup
-        date = df.index[i].date()
-        current_price = float(df["Close"].iloc[i])
-        day_high = float(df["High"].iloc[i])
-        day_low = float(df["Low"].iloc[i])
-
-        # ── Check open position exits ───────────────────────────────────
-        if open_position is not None:
-            entry = open_position["entry_price"]
-            width = open_position["width"]
-            max_profit = (width - open_position["net_debit"]) * 100 * open_position["qty"]
-            max_loss = open_position["net_debit"] * 100 * open_position["qty"]
-
-            # Simulate current option value (simplified)
-            price_change = current_price - open_position["entry_underlying"]
-            # Long call gains, short call loses — net effect for bull call spread
-            long_gained = max(0, price_change * 0.6)  # delta ~0.6
-            short_lost = max(0, price_change * 0.33)   # delta ~0.33
-            current_spread_value = open_position["net_debit"] + long_gained - short_lost
-            unrealized_pnl = (current_spread_value - open_position["net_debit"]) * 100 * open_position["qty"]
-
-            # Take profit check
-            if unrealized_pnl >= max_profit * TAKE_PROFIT_PCT:
-                realized = round(unrealized_pnl, 2)
-                capital += realized
-                trades.append({
-                    "entry_date": open_position["entry_date"],
-                    "exit_date": str(date),
-                    "underlying": "SPY",
-                    "strategy": "BULL_CALL_SPREAD",
-                    "entry_price": entry,
-                    "exit_price": round(current_price, 2),
-                    "qty": open_position["qty"],
-                    "pnl": realized,
-                    "exit_reason": "TAKE_PROFIT",
-                    "regime_at_entry": open_position["regime"],
-                })
-                daily_pnl += realized
-                open_position = None
-
-            # Stop loss check
-            elif unrealized_pnl <= -max_loss * STOP_LOSS_PCT:
-                realized = round(unrealized_pnl, 2)
-                capital += realized
-                trades.append({
-                    "entry_date": open_position["entry_date"],
-                    "exit_date": str(date),
-                    "underlying": "SPY",
-                    "strategy": "BULL_CALL_SPREAD",
-                    "entry_price": entry,
-                    "exit_price": round(current_price, 2),
-                    "qty": open_position["qty"],
-                    "pnl": realized,
-                    "exit_reason": "STOP_LOSS",
-                    "regime_at_entry": open_position["regime"],
-                })
-                daily_pnl += realized
-                open_position = None
-
-            # Max hold (10 days)
-            elif (i - open_position["entry_idx"]) >= 10:
-                realized = round(unrealized_pnl, 2)
-                capital += realized
-                trades.append({
-                    "entry_date": open_position["entry_date"],
-                    "exit_date": str(date),
-                    "underlying": "SPY",
-                    "strategy": "BULL_CALL_SPREAD",
-                    "entry_price": entry,
-                    "exit_price": round(current_price, 2),
-                    "qty": open_position["qty"],
-                    "pnl": realized,
-                    "exit_reason": "MAX_HOLD",
-                    "regime_at_entry": open_position["regime"],
-                })
-                daily_pnl += realized
-                open_position = None
-
-        # ── Compute regime ──────────────────────────────────────────────
-        regime_data = compute_regime(df, i)
-        regime = regime_data["regime"]
-
-        # ── Only enter on BULLISH with ADX > threshold ──────────────────
-        if regime == "BULLISH" and open_position is None:
-            # Simulate a bull call spread proposal
-            net_debit = round(ENTRY_WIDTH * 0.35, 2)  # ~35% of width as debit
-            max_loss_per = net_debit * 100
-            max_profit_per = (ENTRY_WIDTH - net_debit) * 100
-            qty = min(MAX_CONTRACTS, max(1, int(RISK_LIMITS.max_risk_per_trade * capital / max_loss_per)))
-
-            proposal = {
-                "underlying": "SPY",
-                "direction": "LONG",
-                "strategy": "BULL_CALL_SPREAD",
-                "max_loss_per_contract": max_loss_per,
-                "max_profit_per_contract": max_profit_per,
-                "quantity": qty,
-                "recommended_contracts": qty,
-                "total_risk_proposed": round(max_loss_per * qty, 2),
-                "conviction_score": 82,  # Assume qualifying conviction for backtest
-                "bid_ask_spread": 0.10,
-                "spread_width": ENTRY_WIDTH,
-                "dte": 14,
-            }
-
-            portfolio_state = {
-                "equity": capital,
-                "open_position_count": 0,
-                "current_portfolio_exposure": 0,
-                "available_cash": capital,
-                "open_positions": [],
-                "unrealized_pnl": 0,
-            }
-
-            result = engine.check(proposal, portfolio_state)
-
-            if result["status"] == "PASS":
-                cost = net_debit * 100 * qty
-                capital -= cost  # debit paid
-                open_position = {
-                    "entry_date": str(date),
-                    "entry_idx": i,
-                    "entry_price": net_debit,
-                    "entry_underlying": current_price,
-                    "width": ENTRY_WIDTH,
-                    "net_debit": net_debit,
-                    "qty": qty,
-                    "regime": regime,
-                }
-
-        # ── Record equity ───────────────────────────────────────────────
-        unrealized = 0
-        if open_position is not None:
-            price_change = current_price - open_position["entry_underlying"]
-            long_gained = max(0, price_change * 0.6)
-            short_lost = max(0, price_change * 0.33)
-            current_val = open_position["net_debit"] + long_gained - short_lost
-            unrealized = (current_val - open_position["net_debit"]) * 100 * open_position["qty"]
-
-        equity = capital + unrealized
-        peak_equity = max(peak_equity, equity)
-
-        equity_curve.append({
-            "date": str(date),
-            "equity": round(equity, 2),
-            "regime": regime,
-            "adx": regime_data["adx"],
-            "price": regime_data["current_price"],
-            "has_position": open_position is not None,
-        })
-
-    # ── Force close any open position at end ─────────────────────────────
-    if open_position is not None:
-        final_price = float(df["Close"].iloc[-1])
-        price_change = final_price - open_position["entry_underlying"]
-        long_gained = max(0, price_change * 0.6)
-        short_lost = max(0, price_change * 0.33)
-        current_val = open_position["net_debit"] + long_gained - short_lost
-        realized = round((current_val - open_position["net_debit"]) * 100 * open_position["qty"], 2)
-        capital += realized
-        trades.append({
-            "entry_date": open_position["entry_date"],
-            "exit_date": str(df.index[-1].date()),
-            "underlying": "SPY",
-            "strategy": "BULL_CALL_SPREAD",
-            "entry_price": open_position["entry_price"],
-            "exit_price": round(final_price, 2),
-            "qty": open_position["qty"],
-            "pnl": realized,
-            "exit_reason": "BACKTEST_END",
-            "regime_at_entry": open_position["regime"],
-        })
-
-    # ── Compute stats ────────────────────────────────────────────────────
-    total_pnl = round(capital - INITIAL_CAPITAL, 2)
-    winning_trades = [t for t in trades if t["pnl"] > 0]
-    losing_trades = [t for t in trades if t["pnl"] <= 0]
-    total_trades = len(trades)
-
-    # Regime distribution
-    regimes = [e["regime"] for e in equity_curve]
-    regime_counts = {r: regimes.count(r) for r in set(regimes)}
-
-    # Risk gate rejections (count how many times gates would have blocked)
-    rejections = 0
-    for i in range(35, len(df)):
-        rd = compute_regime(df, i)
-        if rd["regime"] == "BULLISH":
-            price = rd["current_price"]
-            net_debit = round(ENTRY_WIDTH * 0.35, 2)
-            max_loss_per = net_debit * 100
-            qty = min(MAX_CONTRACTS, max(1, int(RISK_LIMITS.max_risk_per_trade * INITIAL_CAPITAL / max_loss_per)))
-            proposal = {
-                "underlying": "SPY", "direction": "LONG", "strategy": "BULL_CALL_SPREAD",
-                "max_loss_per_contract": max_loss_per, "quantity": qty,
-                "total_risk_proposed": round(max_loss_per * qty, 2),
-                "conviction_score": 82, "bid_ask_spread": 0.10,
-                "spread_width": ENTRY_WIDTH, "dte": 14,
-            }
-            ps = {"equity": INITIAL_CAPITAL, "open_position_count": 0, "open_positions": [], "unrealized_pnl": 0}
-            r = engine.check(proposal, ps)
-            if r["status"] == "REJECT":
-                rejections += 1
-
-    # Max drawdown from equity curve
-    equities = [e["equity"] for e in equity_curve]
-    peak = equities[0]
-    max_dd = 0
-    for eq in equities:
-        peak = max(peak, eq)
-        dd = (peak - eq) / peak if peak > 0 else 0
-        max_dd = max(max_dd, dd)
-
-    results = {
-        "summary": {
-            "initial_capital": INITIAL_CAPITAL,
-            "final_capital": round(capital, 2),
-            "total_pnl": total_pnl,
-            "total_return_pct": round(total_pnl / INITIAL_CAPITAL * 100, 2),
-            "max_drawdown_pct": round(max_dd * 100, 2),
-            "total_trades": total_trades,
-            "winning_trades": len(winning_trades),
-            "losing_trades": len(losing_trades),
-            "win_rate_pct": round(len(winning_trades) / total_trades * 100, 1) if total_trades > 0 else 0,
-            "avg_win": round(np.mean([t["pnl"] for t in winning_trades]), 2) if winning_trades else 0,
-            "avg_loss": round(np.mean([t["pnl"] for t in losing_trades]), 2) if losing_trades else 0,
-            "risk_gate_rejections": rejections,
-            "regime_distribution": regime_counts,
-            "backtest_period": f"{df.index[35].date()} to {df.index[-1].date()}",
-            "data_points": len(equity_curve),
-        },
-        "trades": trades,
-        "equity_curve": equity_curve,
-    }
-
-    return results
+    p = None
+    engine = RiskEngine(
+        clock=lambda: now, earnings=lambda *a, **kw: dict(has_earnings=False)
+    )
+    engine.limits = L.model_copy(
+        update={"market_guard_start_min": 0}
+    )  # historical opening auction only
+    for i in range(start_index, len(d)):
+        r = d.iloc[i]
+        day = r.name.date()
+        prev = d.iloc[i - 1]
+        now = datetime.combine(day, time(9, 30), NY)
+        engine.update_equity(curve[-1])
+        if p is None and i < len(d) - 1:
+            sig = scout.classify(prev, "SPY OHLC")
+            if baseline:
+                sig["regime"] = rng.choice(["BULLISH", "BEARISH", "NEUTRAL"])
+            if sig["regime"] in ("BULLISH", "BEARISH") and (entry_filter is None or entry_filter(day, sig["regime"])):
+                iv = quant.iv_stats([*d.CLOSE.iloc[max(0, i - 251) : i], r.OPEN])
+                call = (sig["regime"] == "BULLISH") != (iv[0] > 50)
+                account = dict(
+                    equity=cash,
+                    open_positions=[],
+                    open_position_count=0,
+                    current_portfolio_exposure=0,
+                )
+                proposal = quant.run(
+                    sig, account, chain=chain(r.Open, r.OPEN, now, call), now=now, iv=iv
+                )
+                if proposal["signal"] == "PROPOSE":
+                    qty = min(2, proposal["quantity"])
+                    proposal.update(
+                        quantity=qty,
+                        total_risk_proposed=qty * proposal["max_loss_per_contract"],
+                        recommended_contracts=qty,
+                        max_loss=qty * proposal["max_loss_per_contract"],
+                        max_profit=qty * proposal["max_profit_per_contract"],
+                        current_price=float(r.Open),
+                    )
+                    verdict = engine.check(proposal, account)
+                    cost = proposal["total_risk_proposed"]
+                    if verdict["all_passed"] and cash >= cost + FEE * qty:
+                        cash -= cost + FEE * qty
+                        p = dict(
+                            proposal,
+                            entry=str(day),
+                            signal_date=str(prev.name.date()),
+                            inputs=sig["metrics"],
+                            gates=verdict["checks"],
+                            thesis=sig["reason"]
+                            + " · "
+                            + proposal["structure"].replace("_", " ").lower(),
+                            quote_age=0,
+                            fill_price=proposal["net_debit"],
+                            slippage=round(proposal["net_debit"] - proposal["mid"], 4),
+                        )
+        equity = cash
+        if p:
+            days = (date.fromisoformat(p["expiry"]) - day).days
+            held = (day - date.fromisoformat(p["entry"])).days
+            mid, delta = mark(p, r.Close, days, r.CLOSE)
+            # Intraday extrema use opening IV. Gaps through stops fill at the worse open.
+            opened = mark(p, r.Open, days + 0.27, r.OPEN)[0]
+            values = [opened, mid] + [
+                mark(p, s, days + 0.135, r.OPEN)[0] for s in (r.Low, r.High)
+            ]
+            entry = p["net_debit"]
+            reason = exit_rule(
+                (min(values) - entry) * 100,
+                (max(values) - entry) * 100,
+                p,
+                days,
+                held,
+                delta,
+            )
+            if i == len(d) - 1 and not reason:
+                reason = "END"
+            equity = cash + cost + (mid - entry) * qty * 100
+            if reason:
+                if reason == "STOP":
+                    mid = min(
+                        opened,
+                        entry - L.stop_loss_pct * p["max_loss_per_contract"] / 100,
+                    )
+                elif reason == "TARGET":
+                    mid = entry + L.take_profit_pct * p["max_profit_per_contract"] / 100
+                fill = mid - 2 * HALF
+                realized = (fill - entry) * qty * 100 - FEE * qty
+                cash += cost + realized
+                equity = cash
+                trades.append(
+                    dict(
+                        p,
+                        exit=str(day),
+                        exit_reason=reason,
+                        exit_fill=round(fill, 4),
+                        pnl=round(realized - FEE * qty, 2),
+                        fees=2 * FEE * qty,
+                    )
+                )
+                p = None
+        engine.update_equity(equity)
+        curve.append(round(equity, 2))
+    return curve, trades
 
 
-def print_results(results: dict):
-    """Pretty-print backtest results."""
-    s = results["summary"]
-    print("\n" + "=" * 60)
-    print("  BULLRUN BACKTEST RESULTS")
-    print("=" * 60)
-    print(f"  Period:          {s['backtest_period']}")
-    print(f"  Data Points:     {s['data_points']} days")
-    print(f"  Initial Capital: ${s['initial_capital']:,.2f}")
-    print(f"  Final Capital:   ${s['final_capital']:,.2f}")
-    print(f"  Total P&L:       ${s['total_pnl']:+,.2f} ({s['total_return_pct']:+.2f}%)")
-    print(f"  Max Drawdown:    {s['max_drawdown_pct']:.2f}%")
-    print(f"  Total Trades:    {s['total_trades']}")
-    print(f"  Win Rate:        {s['win_rate_pct']:.1f}% ({s['winning_trades']}W / {s['losing_trades']}L)")
-    print(f"  Avg Win:         ${s['avg_win']:+,.2f}")
-    print(f"  Avg Loss:        ${s['avg_loss']:+,.2f}")
-    print(f"  Gate Rejections: {s['risk_gate_rejections']}")
-    print(f"  Regime Mix:      {s['regime_distribution']}")
-    print("=" * 60)
+def run_backtest():
+    d = fetch_data()
+    curve, trades = simulate(d)
+    random_curve, random_trades = simulate(d, True)
+    data = d.iloc[89:]
+    spy = (START * data.Close / data.Close.iloc[0]).round(2).tolist()
+    summary = dict(
+        start=str(data.index[0].date()),
+        end=str(data.index[-1].date()),
+        sessions=len(data),
+        strategy=stats(curve, trades),
+        spy=stats(spy),
+        random_entry=stats(random_curve, random_trades),
+    )
+    points = [
+        dict(
+            date=str(t.date()),
+            equity=e,
+            spy=b,
+            random=a,
+            drawdown=round(100 * (e / h - 1), 4),
+        )
+        for t, e, b, a, h in zip(
+            data.index, curve, spy, random_curve, np.maximum.accumulate(curve)
+        )
+    ]
+    return dict(
+        summary=summary, equity_curve=points, trades=trades, random_trades=random_trades
+    )
 
-    if results["trades"]:
-        print("\n  TRADES:")
-        for t in results["trades"]:
-            emoji = "✅" if t["pnl"] > 0 else "❌"
-            print(f"  {emoji} {t['entry_date']} → {t['exit_date']} | {t['strategy']} | {t['qty']}x | "
-                  f"P&L: ${t['pnl']:+,.2f} | Exit: {t['exit_reason']}")
+
+def publish(result):
+    out = ROOT / "results"
+    out.mkdir(exist_ok=True)
+    public = ROOT / "dashboard/public"
+    raw = json.dumps(result, allow_nan=False, indent=2)
+    (out / "backtest_results.json").write_text(raw)
+    (public / "backtest_results.json").write_text(
+        json.dumps(result, separators=(",", ":"))
+    )
+    d = fetch_data()
+    btc = pd.read_csv(ROOT / "BTC-USD-ohlc.csv", index_col=0, parse_dates=True)
+    events = []
+    prev = "GENESIS"
+    for n, t in enumerate(result["trades"]):
+        for kind in ["entry", "exit"]:
+            event = dict(
+                sequence=len(events) + 1,
+                previous_hash=prev,
+                date=t[kind],
+                event=kind,
+                trade=n,
+                record=(
+                    t
+                    if kind == "exit"
+                    else {
+                        k: v
+                        for k, v in t.items()
+                        if k not in ("exit", "exit_fill", "exit_reason", "pnl")
+                    }
+                ),
+            )
+            prev = hashlib.sha256(
+                json.dumps(event, sort_keys=True).encode()
+            ).hexdigest()
+            events.append(dict(event, hash=prev))
+
+    def bars(frame):
+        return [
+            dict(time=str(i.date()), open=r.Open, high=r.High, low=r.Low, close=r.Close)
+            for i, r in frame.iterrows()
+        ]
+
+    curves = []
+    for p in result["trades"]:
+        spot = p["current_price"]
+        a = p["long_leg"]
+        b = p["short_leg"]
+        prices = np.linspace(
+            min(a["strike"], b["strike"]) - 10, max(a["strike"], b["strike"]) + 10, 81
+        )
+        points = []
+        for price in prices:
+            point = {"spot": round(float(price), 2)}
+            for key, days in [
+                ("today", p["dte"] + 0.27),
+                ("week", max(0, p["dte"] - 7 + 0.27)),
+                ("expiry", 0),
+            ]:
+                value = mark(p, price, days, a["implied_volatility"])[0]
+                point[key] = round((value - p["net_debit"]) * 100 * p["quantity"], 2)
+            points.append(point)
+        curves.append(points)
+    (public / "replay_session.json").write_text(
+        json.dumps(
+            dict(
+                curves=curves,
+                source="Historical bars / simulated options and fills",
+                events=events,
+                SPY=bars(d),
+                BTC=bars(btc),
+            ),
+            allow_nan=False,
+            separators=(",", ":"),
+        )
+    )
 
 
 if __name__ == "__main__":
-    results = run_backtest()
-
-    # Save results
-    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "backtest_results.json")
-    with open(out_path, "w") as f:
-        json.dump(results, f, indent=2)
-    print(f"\n[Backtest] Results saved to {out_path}")
-
-    print_results(results)
+    result = run_backtest()
+    publish(result)
+    print(json.dumps(result["summary"], indent=2))

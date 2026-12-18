@@ -34,3 +34,20 @@ out/
 # OS
 .DS_Store
 Thumbs.db
+
+.runtime/
+risk_engine_state.json
+
+reflections.sqlite
+
+SPY.csv
+SPY-source.csv
+
+!results/backtest_results.json
+*.sqlite*
+.pytest_cache/
+*.log
+*.tsbuildinfo
+
+# External headline archive (local research only)
+data/spy-headlines.csv.gz

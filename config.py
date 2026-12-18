@@ -7,13 +7,12 @@ See .env.example for the required variables.
 """
 
 import os
-from dotenv import load_dotenv
+import sys
 from pydantic import BaseModel
 from typing import Literal
 
 # Load local development values without overriding injected deployment secrets.
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-load_dotenv(os.path.join(BASE_DIR, ".env"), override=False)
 
 
 # ── Alpaca API Settings ─────────────────────────────────────────────────────
@@ -23,11 +22,6 @@ ALPACA_BASE_URL = os.getenv("ALPACA_BASE_URL", "https://paper-api.alpaca.markets
 ALPACA_DATA_URL = os.getenv("ALPACA_DATA_URL", "https://data.alpaca.markets")
 
 IS_LIVE_API_CONFIGURED = bool(ALPACA_API_KEY and ALPACA_SECRET_KEY)
-
-if not IS_LIVE_API_CONFIGURED:
-    # Safe demo fallback mode: allow full offline analysis and mock paper trading
-    print("[Config] Notice: Alpaca API keys not configured in .env. Running in Sandbox/Demo Fallback Mode.")
-
 
 # ── LLM Settings ────────────────────────────────────────────────────────────
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
@@ -54,7 +48,7 @@ LONG_LEG_DELTA_MAX = 0.65       # Buy leg: maximum delta
 SHORT_LEG_DELTA_MIN = 0.25      # Sell leg: minimum delta
 SHORT_LEG_DELTA_MAX = 0.40      # Sell leg: maximum delta
 MIN_SPREAD_WIDTH = 2.0          # Minimum $2 width
-MAX_SPREAD_WIDTH = 7.0          # Maximum $5 width
+MAX_SPREAD_WIDTH = 5.0          # Maximum $5 width
 MIN_BID_ASK_SPREAD = 0.00       # Minimum liquidity
 MAX_BID_ASK_SPREAD = 0.15       # Maximum bid-ask spread width
 
